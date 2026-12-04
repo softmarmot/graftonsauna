@@ -11,6 +11,7 @@
  *   GET  /oauth/start                         one-time "Connect Square" link for the owner
  *   GET  /oauth/callback                      Square sends the owner back here
  *   GET  /health                              is Square connected?
+ *   anything else                             the website itself (build/, via the ASSETS binding)
  *
  * Why OAuth and not a personal access token: on Square Appointments Free only
  * "buyer-level" bookings can be created, and Square treats any token that holds
@@ -25,6 +26,8 @@
 
 export interface Env {
 	TOKENS: KVNamespace;
+	/** The website's files (build/), when the Worker also serves the site. */
+	ASSETS?: { fetch(req: Request): Promise<Response> };
 	SQUARE_APP_ID: string;
 	SQUARE_APP_SECRET: string;
 	SQUARE_LOCATION_ID: string;
@@ -87,6 +90,7 @@ export default {
 			else if (url.pathname === '/oauth/start') return oauthStart(env, url);
 			else if (url.pathname === '/oauth/callback') return oauthCallback(env, url);
 			else if (url.pathname === '/health') res = json({ connected: !!(await env.TOKENS.get('oauth')) });
+			else if (env.ASSETS && !url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
 			else res = json({ error: 'Not found' }, 404);
 			for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
 			return res;

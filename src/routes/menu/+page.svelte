@@ -3,10 +3,10 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Photo from '#lib/components/Photo.svelte';
-	import { dishes, platters, kitchenPromises, site, photos, heroImage } from '#lib';
+	import { dishes, platters, kitchenPromises, site, heroVideos } from '#lib';
 
-	// Header photo (wooden sauna with a bucket and ladles), moved with the homepage parallax.
-	const hero = { ...heroImage(photos.rusticSauna), fallback: asset('images/parallax-sauna.jpg') };
+	// Header video (steaming pot on the stove), moved with the homepage parallax (still photo on phones).
+	const hero = { ...heroVideos.steamingPot, fallback: asset('images/parallax-sauna.jpg') };
 </script>
 
 <Seo title="Menu" description="Home-cooked khinkali, khachapuri, borscht, plov and festive meat platters, made to order." />

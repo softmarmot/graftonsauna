@@ -138,4 +138,11 @@ export const heroVideos = {
     'Yaroslav Shuraev',
     'https://www.pexels.com/video/female-legs-and-feet-against-wooden-wall-5976548/',
   ),
+  steamingPot: pexelsVideo(
+    36026718,
+    'pexels-photo-36026718.jpeg',
+    ['15277898_2560_1440_30fps.mp4'],
+    'Ceren Büşra Sevtekin Kökmen',
+    'https://www.pexels.com/video/steaming-pot-on-kitchen-stove-top-36026718/',
+  ),
 };

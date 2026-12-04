@@ -30,7 +30,9 @@
 				{#if booking.bookingUrl}
 					<a class="btn btn--light" href={booking.bookingUrl} target="_blank" rel="noopener">Open booking page</a>
 				{/if}
-				<a class="btn btn--ghost-light" href={booking.giftCardUrl}>Buy a gift card</a>
+				{#if booking.giftCardUrl}
+					<a class="btn btn--ghost-light" href={booking.giftCardUrl}>Buy a gift card</a>
+				{/if}
 			</div>
 		</div>
 		<div class="booking__widget">

@@ -5,7 +5,7 @@
 	import { resolve } from '$app/paths';
 	import Logo from '#lib/components/Logo.svelte';
 	import BookingSlot from '#lib/components/BookingSlot.svelte';
-	import { site, nav, bookHref, booking, mapUrl, reveal } from '#lib';
+	import { site, nav, bookHref, mapUrl, reveal } from '#lib';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -13,7 +13,7 @@
 	const year = new Date().getFullYear();
 	const current = $derived(page.url.pathname.replace(/\/$/, ''));
 	const isCurrent = (href: string) => current === href.replace(/\/$/, '');
-	const external = booking.bookingUrl ? { target: '_blank', rel: 'noopener' } : {};
+	const external = bookHref.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {};
 
 	// Header picks up a soft shadow once the page scrolls under it.
 	let scrolled = $state(false);

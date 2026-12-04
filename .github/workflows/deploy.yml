@@ -30,6 +30,8 @@ jobs:
           # Served at https://<owner>.github.io/<repo>/. Set the repository
           # variable BASE_PATH to an empty value once a custom domain is used.
           BASE_PATH: ${{ vars.BASE_PATH != null && vars.BASE_PATH || format('/{0}', github.event.repository.name) }}
+          # Booking server URL (worker/). Empty keeps the "Book" buttons linking to Square.
+          VITE_BOOKING_API_URL: ${{ vars.BOOKING_API_URL }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: build

@@ -1,0 +1,23 @@
+# Grafton Sauna booking server. Deployed by .github/workflows/booking-worker.yml.
+name = "grafton-sauna-booking"
+main = "src/index.ts"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[vars]
+SQUARE_LOCATION_ID = "L5GBCZMNTZNNY"
+# The "Private sauna" service (the id at the end of the booking page link).
+SQUARE_SERVICE_ID = "HFV67QQECTOKYZ7TDC7U5I6B"
+TIMEZONE = "America/New_York"
+# Sites allowed to call this server (comma-separated). localhost is always allowed.
+ALLOWED_ORIGINS = "https://softmarmot.github.io"
+# Base price covers INCLUDED_GUESTS; each extra guest costs EXTRA_GUEST_CENTS.
+INCLUDED_GUESTS = "4"
+MAX_EXTRA_GUESTS = "4"
+EXTRA_GUEST_CENTS = "5000"
+JACUZZI_CENTS = "5000"
+
+# The deploy workflow creates this namespace on first run and fills in the id.
+[[kv_namespaces]]
+binding = "TOKENS"
+id = "__KV_ID__"

@@ -216,7 +216,11 @@ export interface Business {
 	/** For maps: "lat,lng" when Square has coordinates, else the address. */
 	mapQuery: string;
 	timezone: string;
-	/** Weekly hours, one entry per day Monday..Sunday; empty list = closed. */
+	/**
+	 * Weekly hours, one entry per day Monday..Sunday; empty list = closed. Taken from the
+	 * bookable hours (what guests can actually book) when Square has free times in the next
+	 * 4 weeks, else from the location's business hours.
+	 */
 	hours: { day: string; open: string; close: string }[][];
 	description: string;
 	website: string;
@@ -252,8 +256,47 @@ async function getBusiness(env: Env): Promise<Business> {
 		instagram: l.instagram_username ? `https://instagram.com/${l.instagram_username}` : '',
 		facebook: l.facebook_url ?? '',
 	};
+	const bookable = await bookableHours(env).catch((e) => (console.warn('bookable hours failed', e), null));
+	if (bookable?.some((d) => d.length)) business.hours = bookable;
 	await cachePut('business', business, 300);
 	return business;
+}
+
+const WEEKDAY: Record<string, number> = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+
+/**
+ * Opening hours as guests can book them. Square's API can't read the team member's
+ * "Bookable hours", so this asks for the free start times of the shortest session over the
+ * next 4 weeks and, per weekday, takes the first start and the end of the last session.
+ */
+async function bookableHours(env: Env): Promise<Business['hours'] | null> {
+	const shortest = (await loadVariations(env)).reduce<Variation | null>((a, v) => (!a || v.minutes < a.minutes ? v : a), null);
+	if (!shortest) return null;
+	const start = new Date(Date.now() + 60_000);
+	const end = new Date(start.getTime() + 28 * 86400_000);
+	const data = await square(env, 'POST', '/v2/bookings/availability/search', {
+		query: {
+			filter: {
+				start_at_range: { start_at: start.toISOString(), end_at: end.toISOString() },
+				location_id: env.SQUARE_LOCATION_ID,
+				segment_filters: [{ service_variation_id: shortest.id }],
+			},
+		},
+	});
+	const fmt = new Intl.DateTimeFormat('en-US', { timeZone: env.TIMEZONE, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+	const minutes: { first: number; last: number }[] = DAYS.map(() => ({ first: Infinity, last: -Infinity }));
+	for (const a of data.availabilities ?? []) {
+		const parts = Object.fromEntries(fmt.formatToParts(new Date(a.start_at)).map((p) => [p.type, p.value]));
+		const day = WEEKDAY[parts.weekday];
+		if (day === undefined) continue;
+		const m = Number(parts.hour) * 60 + Number(parts.minute);
+		minutes[day].first = Math.min(minutes[day].first, m);
+		minutes[day].last = Math.max(minutes[day].last, m);
+	}
+	const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+	return minutes.map((d, i) =>
+		d.first === Infinity ? [] : [{ day: DAYS[i], open: hhmm(d.first), close: hhmm(d.last + shortest.minutes) }],
+	);
 }
 
 /** Free start times for one length over one month (YYYY-MM), grouped by local date. */

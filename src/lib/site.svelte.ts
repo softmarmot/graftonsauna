@@ -22,8 +22,8 @@ export const site = $state({
   instagram: '',
   facebook: '',
   hours: [
-    { days: 'Mon – Fri', time: '9:00 am – 5:00 pm' },
-    { days: 'Sat – Sun', time: 'Closed' },
+    { days: 'Mon', time: 'Closed' },
+    { days: 'Tue – Sun', time: '1:00 pm – 11:00 pm' },
   ],
 });
 

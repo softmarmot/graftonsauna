@@ -140,6 +140,7 @@ test('service includes the Square name and description', async () => {
 });
 
 test('business returns the Square location details', async () => {
+	slots = []; // no free times: hours come from the location
 	const res = await call('/api/business');
 	assert.equal(res.status, 200);
 	const d = await res.json();
@@ -151,6 +152,17 @@ test('business returns the Square location details', async () => {
 	assert.deepEqual(d.hours[5], []);
 	assert.equal(d.instagram, 'https://instagram.com/graftonsauna');
 	assert.equal(d.facebook, '');
+});
+
+test('business hours follow the bookable times when there are any', async () => {
+	// Next Tuesday 13:00 and 21:00 New York time (EST, UTC-5), 2-hour shortest session.
+	const t = new Date();
+	t.setUTCDate(t.getUTCDate() + ((2 - t.getUTCDay() + 7) % 7 || 7));
+	const at = (h: number) => { const d = new Date(t); d.setUTCHours(h + 5, 0, 0, 0); return d.toISOString().replace('.000Z', 'Z'); };
+	slots = [at(13), at(21)];
+	const d = await (await call('/api/business')).json();
+	assert.deepEqual(d.hours[1], [{ day: 'TUE', open: '13:00', close: '23:00' }]);
+	assert.deepEqual(d.hours[0], []);
 });
 
 test('availability groups slots by local date', async () => {

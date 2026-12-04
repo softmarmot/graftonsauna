@@ -81,6 +81,7 @@
 	.page-hero--image :global(.lead) { color: rgba(247, 243, 234, 0.88); }
 	.page-hero--image :global(h1),
 	.page-hero--image :global(.lead) { text-shadow: 0 1px 14px rgba(0, 0, 0, 0.45); }
+	.page-hero--image :global(.lead a) { color: var(--cream); text-decoration-color: rgba(247, 243, 234, 0.6); }
 	.page-hero__credit {
 		position: absolute; right: 16px; bottom: 12px; z-index: 2;
 		font-size: 0.7rem; letter-spacing: 0.06em; color: rgba(247, 243, 234, 0.7); text-decoration: none;

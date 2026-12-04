@@ -3,12 +3,15 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Photo from '#lib/components/Photo.svelte';
-	import { dishes, platters, kitchenPromises, site } from '#lib';
+	import { dishes, platters, kitchenPromises, site, photos, heroImage } from '#lib';
+
+	// Header photo (wooden sauna with a bucket and ladles), moved with the homepage parallax.
+	const hero = { ...heroImage(photos.rusticSauna), fallback: asset('images/parallax-sauna.jpg') };
 </script>
 
 <Seo title="Menu" description="Home-cooked khinkali, khachapuri, borscht, plov and festive meat platters, made to order." />
 
-<PageHero eyebrow="Home cooking" title="Homemade treats" lead="Made with love and care. Every dish is cooked to order for you and your group, so order ahead and it will be ready when you come out of the sauna." />
+<PageHero image={hero} eyebrow="Home cooking" title="Homemade treats" lead="Made with love and care. Every dish is cooked to order for you and your group, so order ahead and it will be ready when you come out of the sauna." />
 
 <section class="section">
 	<div class="container">

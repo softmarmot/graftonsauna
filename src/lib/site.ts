@@ -43,11 +43,14 @@ export const site = {
 //                  Channels, not the widget's, so add-ons show). When set, the booking section embeds this page
 //                  instead of the widget script. Update it if the service is re-created.
 export const booking = {
-  serviceUrl: 'https://book.squareup.com/appointments/gisxcigv9vzwpx/location/L5GBCZMNTZNNY/services/HFV67QQECTOKYZ7TDC7U5I6B',
+  // Empty on purpose: embedded in an iframe, Square's booking site opens a new tab at
+  // "Add" and loses the guest's picks (browsers keep embedded storage separate). So the
+  // site links out to bookingUrl instead, where the whole flow runs in one tab.
+  serviceUrl: '',
   bookingUrl: 'https://book.squareup.com/appointments/gisxcigv9vzwpx/location/L5GBCZMNTZNNY/services/HFV67QQECTOKYZ7TDC7U5I6B',
-  // Unused while serviceUrl is set. Note: Square's "Advanced widget" does not show
-  // booking add-ons (extra guests, jacuzzi); the booking site link above does.
-  widgetScriptSrc: 'https://app.squareup.com/appointments/buyer/widget/9901f7s64kzf3t/L5GBCZMNTZNNY.js',
+  // Empty on purpose: Square's "Advanced widget" hides the booking add-ons (extra
+  // guests, jacuzzi). Was: https://app.squareup.com/appointments/buyer/widget/9901f7s64kzf3t/L5GBCZMNTZNNY.js
+  widgetScriptSrc: '',
   // No gift cards at launch: leave empty to hide every "Buy a gift card" button.
   giftCardUrl: '',
 };
@@ -88,6 +91,9 @@ export const heroVideo = {
  * open Square's booking page, and with neither they still scroll to the placeholder.
  */
 export const bookHref = booking.serviceUrl || booking.widgetScriptSrc ? '#book' : booking.bookingUrl || '#book';
+
+/** Link attributes for "Book" buttons: Square's page opens in a new tab so the site stays open. */
+export const bookAttrs: Record<string, string> = bookHref.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {};
 
 export const nav = [
   { href: '/', label: 'Home' },

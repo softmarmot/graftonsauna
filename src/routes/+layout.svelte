@@ -5,7 +5,7 @@
 	import { resolve } from '$app/paths';
 	import Logo from '#lib/components/Logo.svelte';
 	import BookingSlot from '#lib/components/BookingSlot.svelte';
-	import { site, nav, bookHref, mapUrl, reveal } from '#lib';
+	import { site, nav, bookHref, bookAttrs, mapUrl, reveal } from '#lib';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -13,7 +13,6 @@
 	const year = new Date().getFullYear();
 	const current = $derived(page.url.pathname.replace(/\/$/, ''));
 	const isCurrent = (href: string) => current === href.replace(/\/$/, '');
-	const external = bookHref.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {};
 
 	// Header picks up a soft shadow once the page scrolls under it.
 	let scrolled = $state(false);
@@ -50,7 +49,7 @@
 		</nav>
 		<div class="header__actions">
 			<a class="header__phone" href={site.phoneHref}>{site.phone}</a>
-			<a class="btn" href={bookHref} {...external}>Book now</a>
+			<a class="btn" href={bookHref} {...bookAttrs}>Book now</a>
 			<button class="header__toggle" aria-controls="site-nav" aria-expanded={open} aria-label="Menu" onclick={() => (open = !open)}>
 				<span></span><span></span><span></span>
 			</button>

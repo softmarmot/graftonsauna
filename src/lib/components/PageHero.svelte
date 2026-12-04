@@ -1,11 +1,13 @@
 <!--
 	Page header. Pass `image` for a photo background that moves with the same
 	parallax action as the homepage hero (see #lib/parallax.ts); without it the
-	hero stays the plain cream band.
+	hero stays the plain cream band. `steam` adds the homepage hero's floating
+	steam over the photo.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { parallax } from '#lib';
+	import Steam from './Steam.svelte';
 
 	export type HeroImage = {
 		/** Image URLs for phones (~800px wide) and larger screens (~2000px wide). */
@@ -24,8 +26,9 @@
 		title = '',
 		lead = '',
 		image,
+		steam = false,
 		children
-	}: { eyebrow?: string; title?: string; lead?: string; image?: HeroImage; children?: Snippet } = $props();
+	}: { eyebrow?: string; title?: string; lead?: string; image?: HeroImage; steam?: boolean; children?: Snippet } = $props();
 
 	const layers = (url: string) => (image?.fallback ? `url(${url}), url(${image.fallback})` : `url(${url})`);
 </script>
@@ -42,6 +45,7 @@
 			aria-hidden="true"
 		></div>
 	{/if}
+	{#if steam}<Steam />{/if}
 	<div class="container">
 		{#if eyebrow}<p class="eyebrow">{eyebrow}</p>{/if}
 		{#if title}<h1>{title}</h1>{/if}

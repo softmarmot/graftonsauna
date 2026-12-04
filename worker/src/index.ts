@@ -130,8 +130,8 @@ interface Catalog {
 }
 
 async function loadCatalog(env: Env): Promise<Catalog> {
-	const cached = await env.TOKENS.get('cache:catalog');
-	if (cached) return JSON.parse(cached);
+	const cached = await cacheGet('catalog');
+	if (cached) return cached;
 	const data = await square(env, 'GET', `/v2/catalog/object/${env.SQUARE_SERVICE_ID}?include_related_objects=true`);
 	const item = data.object;
 	if (!item || item.type !== 'ITEM') throw new Error('Square service not found');
@@ -167,7 +167,7 @@ async function loadCatalog(env: Env): Promise<Catalog> {
 		}
 	}
 	const catalog = { variations, addOns };
-	await env.TOKENS.put('cache:catalog', JSON.stringify(catalog), { expirationTtl: 300 });
+	await cachePut('catalog', catalog, 300);
 	return catalog;
 }
 
@@ -209,9 +209,9 @@ async function getAvailability(env: Env, url: URL) {
 	const start = new Date(Math.max(monthStart.getTime(), Date.now() + 60_000));
 	if (start >= monthEnd) return { month, days: {} };
 
-	const cacheKey = `cache:avail:${variationId}:${month}`;
-	const cached = await env.TOKENS.get(cacheKey);
-	if (cached) return JSON.parse(cached);
+	const cacheKey = `avail/${variationId}/${month}`;
+	const cached = await cacheGet(cacheKey);
+	if (cached) return cached;
 
 	const data = await square(env, 'POST', '/v2/bookings/availability/search', {
 		query: {
@@ -230,7 +230,7 @@ async function getAvailability(env: Env, url: URL) {
 	for (const d of Object.values(days)) d.sort();
 	const result = { month, days };
 	// Short cache: enough to absorb clicking around the calendar, short enough to stay fresh.
-	await env.TOKENS.put(cacheKey, JSON.stringify(result), { expirationTtl: 60 });
+	await cachePut(cacheKey, result, 60);
 	return result;
 }
 
@@ -330,7 +330,7 @@ async function book(env: Env, req: Request) {
 		data = await square(env, 'POST', '/v2/bookings', bookingBody(false));
 	}
 	console.log('Booked', data.booking?.id, 'modifier_ids sent:', modifierIds, 'returned:', JSON.stringify(data.booking?.appointment_segments?.[0]?.modifier_ids ?? null));
-	await env.TOKENS.delete(`cache:avail:${variation.id}:${localDate(startAt, env.TIMEZONE).slice(0, 7)}`);
+	await cacheDelete(`avail/${variation.id}/${localDate(startAt, env.TIMEZONE).slice(0, 7)}`);
 	return { ok: true, bookingId: data.booking?.id, startAt: slot.start_at, totalCents };
 }
 
@@ -473,7 +473,41 @@ async function square(env: Env, method: string, path: string, body?: Json): Prom
 async function rateLimit(env: Env, key: string, max: number, windowSec: number) {
 	const n = Number((await env.TOKENS.get(key)) ?? 0);
 	if (n >= max) throw new HttpError(429, 'Too many bookings from this connection. Please call us.');
-	await env.TOKENS.put(key, String(n + 1), { expirationTtl: windowSec });
+	// KV allows 1,000 writes a day on the free plan: never fail a booking over the counter.
+	await env.TOKENS.put(key, String(n + 1), { expirationTtl: windowSec }).catch((e) => console.warn('rate limit write failed', e));
+}
+
+// Short-lived caches use Cloudflare's edge cache, which is free and unlimited, not KV
+// (KV allows only 1,000 writes a day on the free plan). The edge cache works on a custom
+// domain; on workers.dev it is skipped, so every request asks Square, which is fine.
+const CACHE_ORIGIN = 'https://booking-cache.internal/';
+
+async function cacheGet(key: string): Promise<any | null> {
+	try {
+		const res = await (globalThis as any).caches?.default?.match(CACHE_ORIGIN + key);
+		return res ? await res.json() : null;
+	} catch {
+		return null;
+	}
+}
+
+async function cachePut(key: string, value: unknown, ttlSec: number) {
+	try {
+		await (globalThis as any).caches?.default?.put(
+			CACHE_ORIGIN + key,
+			new Response(JSON.stringify(value), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `max-age=${ttlSec}` } }),
+		);
+	} catch {
+		/* caching is best-effort */
+	}
+}
+
+async function cacheDelete(key: string) {
+	try {
+		await (globalThis as any).caches?.default?.delete(CACHE_ORIGIN + key);
+	} catch {
+		/* best-effort */
+	}
 }
 
 function corsHeaders(req: Request, env: Env): Record<string, string> {

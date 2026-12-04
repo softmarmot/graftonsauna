@@ -4,11 +4,10 @@
 	import PageHero from '#lib/components/PageHero.svelte';
 	import MapEmbed from '#lib/components/MapEmbed.svelte';
 	import Hours from '#lib/components/Hours.svelte';
-	import { site, mapUrl, photos, heroImage } from '#lib';
+	import { site, mapUrl, heroVideos } from '#lib';
 
-	// Sauna benches and a window onto the forest: clear lines and edges make the
-	// parallax easy to see, and the centred window holds up in wide and tall crops.
-	const hero = { ...heroImage(photos.saunaInterior), fallback: asset('images/parallax-sauna.jpg') };
+	// Header video, moved with the homepage parallax (still photo on phones).
+	const hero = { ...heroVideos.lobby, fallback: asset('images/parallax-sauna.jpg') };
 </script>
 
 <Seo title="Contact" description="How to find and contact {site.name}." />

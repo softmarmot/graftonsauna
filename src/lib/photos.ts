@@ -87,3 +87,9 @@ export const photos = {
     'https://unsplash.com/photos/a-hot-tub-in-the-middle-of-a-snowy-field-3k7qEMZjhqo',
   ),
 } satisfies Record<string, StockPhoto>;
+
+/** A stock photo sized for a full-width PageHero background (phones get a smaller file). */
+export function heroImage(photo: StockPhoto, position = 'center') {
+  const at = (w: number) => photo.src.replace(/([?&])w=\d+/, `$1w=${w}`);
+  return { small: at(900), large: at(2000), position, credit: photo.credit, creditUrl: photo.creditUrl };
+}

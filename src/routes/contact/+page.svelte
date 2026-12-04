@@ -1,14 +1,19 @@
 <script lang="ts">
+	import { asset } from '$app/paths';
 	import Seo from '#lib/components/Seo.svelte';
 	import PageHero from '#lib/components/PageHero.svelte';
 	import MapEmbed from '#lib/components/MapEmbed.svelte';
 	import Hours from '#lib/components/Hours.svelte';
-	import { site, mapUrl } from '#lib';
+	import { site, mapUrl, photos, heroImage } from '#lib';
+
+	// Close-up of water on the stones: the subject sits in the middle of the frame,
+	// so it survives both the wide desktop crop and the tall phone crop.
+	const hero = { ...heroImage(photos.pouringWater), fallback: asset('images/parallax-sauna.jpg') };
 </script>
 
 <Seo title="Contact" description="How to find and contact {site.name}." />
 
-<PageHero eyebrow="Get in touch" title="Contact & directions" lead="Questions about a booking, food or a private event? We usually reply within a day." />
+<PageHero image={hero} eyebrow="Get in touch" title="Contact & directions" lead="Questions about a booking, food or a private event? We usually reply within a day." />
 
 <section class="section">
 	<div class="container">

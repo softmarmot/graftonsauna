@@ -37,8 +37,13 @@ export const site = {
 //                  Leave empty to show the placeholder slot.
 // giftCardUrl:     Square eGift card order page. Empty hides the gift card buttons.
 // ---------------------------------------------------------------------------
+// serviceUrl:      link straight to one service on the booking site, so guests skip the
+//                  "pick a service" step (open the service on the booking site and copy
+//                  the address bar). When set, the booking section embeds this page
+//                  instead of the widget script. Update it if the service is re-created.
 export const booking = {
-  bookingUrl: 'https://app.squareup.com/appointments/buyer/widget/9901f7s64kzf3t/L5GBCZMNTZNNY',
+  serviceUrl: 'https://book.squareup.com/appointments/9901f7s64kzf3t/location/L5GBCZMNTZNNY/services/HFV67QQECTOKYZ7TDC7U5I6B',
+  bookingUrl: 'https://book.squareup.com/appointments/9901f7s64kzf3t/location/L5GBCZMNTZNNY/services/HFV67QQECTOKYZ7TDC7U5I6B',
   widgetScriptSrc: 'https://app.squareup.com/appointments/buyer/widget/9901f7s64kzf3t/L5GBCZMNTZNNY.js',
   // No gift cards at launch: leave empty to hide every "Buy a gift card" button.
   giftCardUrl: '',
@@ -79,7 +84,7 @@ export const heroVideo = {
  * booking section (it is in the layout, so every page has it). Without the widget they
  * open Square's booking page, and with neither they still scroll to the placeholder.
  */
-export const bookHref = booking.widgetScriptSrc ? '#book' : booking.bookingUrl || '#book';
+export const bookHref = booking.serviceUrl || booking.widgetScriptSrc ? '#book' : booking.bookingUrl || '#book';
 
 export const nav = [
   { href: '/', label: 'Home' },

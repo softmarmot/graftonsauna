@@ -2,11 +2,11 @@
 	import { asset } from '$app/paths';
 	import Seo from '#lib/components/Seo.svelte';
 	import PageHero from '#lib/components/PageHero.svelte';
-	import { faqs, photos, heroImage } from '#lib';
+	import { faqs, heroVideos } from '#lib';
 	import { site } from '#lib';
 
-	// Header photo (the electric heater and its stones), moved with the homepage parallax.
-	const hero = { ...heroImage(photos.electricHeater), fallback: asset('images/parallax-sauna.jpg') };
+	// Header video, moved with the homepage parallax (still photo on phones).
+	const hero = { ...heroVideos.feetOnWall, fallback: asset('images/parallax-sauna.jpg') };
 </script>
 
 <Seo title="FAQ" description="Answers to common questions about visiting the sauna." />

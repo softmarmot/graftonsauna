@@ -5,7 +5,7 @@
 	steam over the photo.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { onMount, type Snippet } from 'svelte';
 	import { parallax } from '#lib';
 	import Steam from './Steam.svelte';
 
@@ -19,6 +19,9 @@
 		position?: string;
 		credit?: string;
 		creditUrl?: string;
+		/** Optional background video (MP4 URLs, tried in order). Plays on larger
+		 *  screens only; phones and reduced-motion visitors see the still image. */
+		video?: string[];
 	};
 
 	let {
@@ -29,6 +32,12 @@
 		steam = false,
 		children
 	}: { eyebrow?: string; title?: string; lead?: string; image?: HeroImage; steam?: boolean; children?: Snippet } = $props();
+
+	// Decided after load, so phones never download the video.
+	let playVideo = $state(false);
+	onMount(() => {
+		playVideo = !!image?.video?.length && matchMedia('(min-width: 761px) and (prefers-reduced-motion: no-preference)').matches;
+	});
 
 	const layers = (url: string) => (image?.fallback ? `url(${url}), url(${image.fallback})` : `url(${url})`);
 </script>
@@ -43,7 +52,13 @@
 			style:background-position={image.position}
 			use:parallax={0.5}
 			aria-hidden="true"
-		></div>
+		>
+			{#if playVideo}
+				<video autoplay muted loop playsinline preload="auto">
+					{#each image.video ?? [] as src}<source {src} type="video/mp4" />{/each}
+				</video>
+			{/if}
+		</div>
 	{/if}
 	{#if steam}<Steam />{/if}
 	<div class="container">
@@ -53,7 +68,7 @@
 		{@render children?.()}
 	</div>
 	{#if image?.credit}
-		<a class="page-hero__credit" href={image.creditUrl} target="_blank" rel="noopener">Photo: {image.credit}</a>
+		<a class="page-hero__credit" href={image.creditUrl} target="_blank" rel="noopener">{image.video ? 'Video' : 'Photo'}: {image.credit}</a>
 	{/if}
 </section>
 
@@ -70,6 +85,7 @@
 		background-size: cover; background-position: center;
 		pointer-events: none; will-change: transform;
 	}
+	.page-hero__bg video { width: 100%; height: 100%; object-fit: cover; display: block; }
 	/* Same green wash as the homepage hero, so the light text reads over any photo. */
 	.page-hero--image::before {
 		content: ''; position: absolute; inset: 0; z-index: 1;

@@ -99,3 +99,43 @@ export function heroImage(photo: StockPhoto, position = 'center') {
   const at = (w: number) => photo.src.replace(/([?&])w=\d+/, `$1w=${w}`);
   return { small: at(900), large: at(2000), position, credit: photo.credit, creditUrl: photo.creditUrl };
 }
+
+/**
+ * Free Pexels clips for PageHero video backgrounds. Sources are tried in order:
+ * light files first, the large original last. The still (Pexels' poster frame)
+ * shows on phones, under reduced motion and while the video loads.
+ */
+function pexelsVideo(id: number, poster: string, sources: string[], credit: string, creditUrl: string) {
+  const still = (w: number) => `https://images.pexels.com/videos/${id}/${poster}?auto=compress&w=${w}`;
+  return {
+    small: still(900),
+    large: still(1920),
+    video: sources.map((f) => `https://videos.pexels.com/video-files/${id}/${f}`),
+    credit: `${credit} / Pexels`,
+    creditUrl,
+  };
+}
+
+export const heroVideos = {
+  saunaWhisk: pexelsVideo(
+    8285942,
+    'pexels-photo-8285942.jpeg',
+    ['8285942-hd_720_1366_25fps.mp4', '8285942-uhd_1440_2732_25fps.mp4'],
+    'cottonbro studio',
+    'https://www.pexels.com/video/a-person-holding-a-sauna-whisk-8285942/',
+  ),
+  lobby: pexelsVideo(
+    36188237,
+    'boutique-hotel-hangzhou-budget-hotel-hangzhou-business-hotel-hangzhou-china-travel-hotel-hangzhou-36188237.jpeg',
+    ['15347920_2560_1440_25fps.mp4'],
+    'LayG Traveller',
+    'https://www.pexels.com/video/modern-minimalist-hotel-lobby-interior-36188237/',
+  ),
+  feetOnWall: pexelsVideo(
+    5976548,
+    'baltic-sea-bath-bathe-bathing-5976548.jpeg',
+    ['5976548-sd_1024_540_24fps.mp4', '5976548-hd_1366_720_24fps.mp4', '5976548-uhd_2732_1440_24fps.mp4'],
+    'Yaroslav Shuraev',
+    'https://www.pexels.com/video/female-legs-and-feet-against-wooden-wall-5976548/',
+  ),
+};

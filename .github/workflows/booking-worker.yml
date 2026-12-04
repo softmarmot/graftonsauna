@@ -1,0 +1,74 @@
+name: Deploy booking server
+
+# Deploys worker/ (the Cloudflare Worker behind the site's booking form).
+# Needs these repository secrets (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN   Cloudflare API token from the "Edit Cloudflare Workers" template
+#   CLOUDFLARE_ACCOUNT_ID  Cloudflare account id
+#   SQUARE_APP_ID          Square Developer app, Production "Application ID"
+#   SQUARE_APP_SECRET      Square Developer app, Production "Application secret" (OAuth page)
+# It skips itself until CLOUDFLARE_API_TOKEN is set.
+
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/booking-worker.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: booking-worker
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm test
+        working-directory: worker
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-24.04
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.CLOUDFLARE_API_TOKEN != ''
+      - uses: actions/setup-node@v7
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        with:
+          node-version: 22
+      - name: Create the KV store on first run
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: worker
+        run: |
+          set -euo pipefail
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces"
+          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          id=$(curl -fsS -H "$auth" "$api?per_page=100" | jq -r '.result[] | select(.title=="grafton-sauna-booking-tokens") | .id' | head -n1)
+          if [ -z "$id" ]; then
+            id=$(curl -fsS -X POST -H "$auth" -H 'Content-Type: application/json' \
+              --data '{"title":"grafton-sauna-booking-tokens"}' "$api" | jq -r '.result.id')
+          fi
+          sed -i "s/__KV_ID__/$id/" wrangler.toml
+      - name: Deploy
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        working-directory: worker
+        env:
+          SQUARE_APP_ID: ${{ secrets.SQUARE_APP_ID }}
+          SQUARE_APP_SECRET: ${{ secrets.SQUARE_APP_SECRET }}
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 deploy
+          printf '%s' "$SQUARE_APP_ID" | npx --yes wrangler@4 secret put SQUARE_APP_ID
+          printf '%s' "$SQUARE_APP_SECRET" | npx --yes wrangler@4 secret put SQUARE_APP_SECRET
+      - name: Skipped
+        if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "CLOUDFLARE_API_TOKEN is not set yet, so the booking server was not deployed."

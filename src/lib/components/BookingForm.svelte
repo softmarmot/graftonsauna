@@ -1,0 +1,346 @@
+<!--
+	Our own booking form. Talks to the booking server in worker/ (booking.apiUrl), which
+	talks to Square. Steps: length + add-ons + date + time, then contact details, then done.
+	Add-ons can't be attached to a Square booking through the API, so the server writes
+	them into the booking's note and the guest pays for them at the visit.
+-->
+<script lang="ts">
+	import { booking, site } from '#lib';
+
+	type Variation = { id: string; name: string; minutes: number; priceCents: number };
+	type Service = {
+		timezone: string;
+		includedGuests: number;
+		maxExtraGuests: number;
+		extraGuestCents: number;
+		jacuzziCents: number;
+		variations: Variation[];
+	};
+
+	const api = booking.apiUrl;
+
+	let service = $state<Service | null>(null);
+	let loadError = $state('');
+	let step = $state<'pick' | 'details' | 'done'>('pick');
+
+	let variationId = $state('');
+	let extraGuests = $state(0);
+	let jacuzzi = $state(false);
+	let month = $state(''); // YYYY-MM
+	let days = $state<Record<string, string[]>>({});
+	let daysLoading = $state(false);
+	let daysError = $state('');
+	let date = $state(''); // YYYY-MM-DD
+	let startAt = $state(''); // ISO
+
+	let givenName = $state('');
+	let familyName = $state('');
+	let phone = $state('');
+	let email = $state('');
+	let note = $state('');
+	let website = $state(''); // honeypot
+	let submitting = $state(false);
+	let submitError = $state('');
+
+	const tz = $derived(service?.timezone ?? 'America/New_York');
+	const variation = $derived(service?.variations.find((v) => v.id === variationId));
+	const totalCents = $derived(
+		(variation?.priceCents ?? 0) +
+			extraGuests * (service?.extraGuestCents ?? 0) +
+			(jacuzzi ? (service?.jacuzziCents ?? 0) : 0),
+	);
+	const today = $derived(localDate(new Date(), tz));
+	const thisMonth = $derived(today.slice(0, 7));
+
+	$effect(() => {
+		fetch(`${api}/api/service`)
+			.then(async (r) => {
+				const d = await r.json();
+				if (!r.ok) throw new Error(d.error);
+				service = d;
+				variationId = d.variations[0]?.id ?? '';
+				month = localDate(new Date(), d.timezone).slice(0, 7);
+			})
+			.catch((e) => (loadError = e?.message || 'Online booking is unavailable right now.'));
+	});
+
+	// Load free times whenever the length or month changes.
+	$effect(() => {
+		if (!variationId || !month) return;
+		const ctrl = new AbortController();
+		daysLoading = true;
+		daysError = '';
+		fetch(`${api}/api/availability?variation=${encodeURIComponent(variationId)}&month=${month}`, { signal: ctrl.signal })
+			.then(async (r) => {
+				const d = await r.json();
+				if (!r.ok) throw new Error(d.error);
+				days = d.days;
+				daysLoading = false;
+				if (date && !days[date]) date = '';
+				if (startAt && !(days[date] ?? []).includes(startAt)) startAt = '';
+			})
+			.catch((e) => {
+				if (e?.name === 'AbortError') return;
+				daysError = e?.message || 'Could not load free times.';
+				daysLoading = false;
+			});
+		return () => ctrl.abort();
+	});
+
+	function localDate(d: Date, timeZone: string) {
+		return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+	}
+	const money = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
+	const hours = (m: number) => (m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
+	const timeLabel = (iso: string) =>
+		new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+	const dateLabel = (iso: string) =>
+		new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(iso));
+
+	// Calendar grid for `month` (plain calendar math, no time zone needed).
+	const grid = $derived.by(() => {
+		if (!month) return [];
+		const [y, m] = month.split('-').map(Number);
+		const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+		const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
+		const cells: (string | null)[] = Array(first).fill(null);
+		for (let d = 1; d <= count; d++) cells.push(`${month}-${String(d).padStart(2, '0')}`);
+		return cells;
+	});
+	const monthLabel = $derived.by(() => {
+		if (!month) return '';
+		const [y, m] = month.split('-').map(Number);
+		return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, 1)));
+	});
+	function shiftMonth(n: number) {
+		const [y, m] = month.split('-').map(Number);
+		const d = new Date(Date.UTC(y, m - 1 + n, 1));
+		month = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+		date = '';
+		startAt = '';
+	}
+
+	async function submit(e: SubmitEvent) {
+		e.preventDefault();
+		submitting = true;
+		submitError = '';
+		try {
+			const r = await fetch(`${api}/api/book`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ variationId, startAt, extraGuests, jacuzzi, givenName, familyName, phone, email, note, website }),
+			});
+			const d = await r.json();
+			if (!r.ok) {
+				submitError = d.error || 'Booking failed. Please try again or call us.';
+				if (r.status === 409) {
+					// The time was taken: go back to the calendar and refresh it.
+					step = 'pick';
+					startAt = '';
+					const m = month;
+					month = '';
+					queueMicrotask(() => (month = m));
+				}
+				return;
+			}
+			step = 'done';
+		} catch {
+			submitError = 'Could not reach the booking system. Please try again or call us.';
+		} finally {
+			submitting = false;
+		}
+	}
+
+	function reset() {
+		step = 'pick';
+		startAt = '';
+		date = '';
+		note = '';
+		const m = month;
+		month = '';
+		queueMicrotask(() => (month = m));
+	}
+</script>
+
+<div class="bf">
+	{#if loadError}
+		<p class="bf__title">Book online</p>
+		<p>{loadError}</p>
+		<p>
+			Call <a href={site.phoneHref}>{site.phone}</a>{#if booking.bookingUrl}, or
+				<a href={booking.bookingUrl} target="_blank" rel="noopener">book on our Square page</a>{/if}.
+		</p>
+	{:else if !service}
+		<p class="bf__loading">Loading free times…</p>
+	{:else if step === 'done'}
+		<div class="bf__done" role="status">
+			<p class="bf__title">You're booked</p>
+			<p class="bf__when">{dateLabel(startAt)} at {timeLabel(startAt)}</p>
+			<p>
+				{variation?.name}, {service.includedGuests + extraGuests} guests{jacuzzi ? ', hot jacuzzi' : ''}.
+				Total <strong>{money(totalCents)}</strong>, paid at the visit.
+			</p>
+			<p>Square will send a confirmation{email ? ' by email' : ''} and a reminder by text. Need to change it? Call <a href={site.phoneHref}>{site.phone}</a>.</p>
+			<button type="button" class="btn btn--ghost" onclick={reset}>Book another session</button>
+		</div>
+	{:else if step === 'pick'}
+		<fieldset class="bf__group">
+			<legend>How long?</legend>
+			<div class="bf__chips">
+				{#each service.variations as v}
+					<button type="button" class="bf__chip" aria-pressed={variationId === v.id} onclick={() => { variationId = v.id; startAt = ''; }}>
+						<span>{hours(v.minutes)}</span><small>{money(v.priceCents)}</small>
+					</button>
+				{/each}
+			</div>
+		</fieldset>
+
+		<div class="bf__row">
+			<label class="bf__field">
+				<span>Guests</span>
+				<select bind:value={extraGuests}>
+					{#each Array(service.maxExtraGuests + 1) as _, i}
+						<option value={i}>
+							{service.includedGuests + i} guests{i ? ` (+${money(i * service.extraGuestCents)})` : ' (included)'}
+						</option>
+					{/each}
+				</select>
+			</label>
+			<label class="bf__check">
+				<input type="checkbox" bind:checked={jacuzzi} />
+				<span>Hot jacuzzi <small>+{money(service.jacuzziCents)}</small></span>
+			</label>
+		</div>
+
+		<div class="bf__cal">
+			<div class="bf__cal-head">
+				<button type="button" class="bf__nav" aria-label="Previous month" disabled={month <= thisMonth} onclick={() => shiftMonth(-1)}>‹</button>
+				<span>{monthLabel}</span>
+				<button type="button" class="bf__nav" aria-label="Next month" onclick={() => shiftMonth(1)}>›</button>
+			</div>
+			<div class="bf__grid" class:bf__grid--loading={daysLoading}>
+				{#each ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as d}<span class="bf__dow">{d}</span>{/each}
+				{#each grid as d}
+					{#if d}
+						<button
+							type="button"
+							class="bf__day"
+							aria-pressed={date === d}
+							disabled={!days[d]?.length}
+							onclick={() => { date = d; startAt = ''; }}
+						>{Number(d.slice(8))}</button>
+					{:else}
+						<span></span>
+					{/if}
+				{/each}
+			</div>
+			{#if daysError}
+				<p class="bf__error">{daysError}</p>
+			{:else if !daysLoading && !Object.keys(days).length}
+				<p class="bf__hint">No free times this month. <button type="button" class="bf__link" onclick={() => shiftMonth(1)}>See next month</button></p>
+			{/if}
+		</div>
+
+		{#if date && days[date]}
+			<fieldset class="bf__group">
+				<legend>Start time, {dateLabel(days[date][0])}</legend>
+				<div class="bf__chips bf__chips--times">
+					{#each days[date] as t}
+						<button type="button" class="bf__chip" aria-pressed={startAt === t} onclick={() => (startAt = t)}>{timeLabel(t)}</button>
+					{/each}
+				</div>
+			</fieldset>
+		{/if}
+
+		{#if submitError}<p class="bf__error" role="alert">{submitError}</p>{/if}
+		<div class="bf__foot">
+			<p class="bf__total">Total <strong>{money(totalCents)}</strong> <small>paid at the visit</small></p>
+			<button type="button" class="btn" disabled={!startAt} onclick={() => { submitError = ''; step = 'details'; }}>Continue</button>
+		</div>
+	{:else}
+		<form class="bf__details" onsubmit={submit}>
+			<button type="button" class="bf__link bf__back" onclick={() => (step = 'pick')}>‹ Change time</button>
+			<p class="bf__summary">
+				<strong>{dateLabel(startAt)}, {timeLabel(startAt)}</strong><br />
+				{variation?.name}, {service.includedGuests + extraGuests} guests{jacuzzi ? ', hot jacuzzi' : ''}
+			</p>
+			<div class="bf__row">
+				<label class="bf__field"><span>First name</span><input required autocomplete="given-name" bind:value={givenName} /></label>
+				<label class="bf__field"><span>Last name</span><input autocomplete="family-name" bind:value={familyName} /></label>
+			</div>
+			<div class="bf__row">
+				<label class="bf__field"><span>Phone</span><input required type="tel" autocomplete="tel" bind:value={phone} /></label>
+				<label class="bf__field"><span>Email <small>(optional)</small></span><input type="email" autocomplete="email" bind:value={email} /></label>
+			</div>
+			<label class="bf__field"><span>Anything we should know? <small>(optional)</small></span><textarea rows="2" maxlength="500" bind:value={note}></textarea></label>
+			<label class="bf__hp" aria-hidden="true">Website <input tabindex="-1" autocomplete="off" bind:value={website} /></label>
+			{#if submitError}<p class="bf__error" role="alert">{submitError}</p>{/if}
+			<div class="bf__foot">
+				<p class="bf__total">Total <strong>{money(totalCents)}</strong> <small>paid at the visit</small></p>
+				<button class="btn" disabled={submitting}>{submitting ? 'Booking…' : 'Book'}</button>
+			</div>
+			<p class="bf__fine">Please cancel or move your booking at least 24 hours before: call {site.phone}.</p>
+		</form>
+	{/if}
+</div>
+
+<style>
+	.bf { background: var(--cream); color: var(--ink); border-radius: var(--radius); padding: 32px; }
+	.bf :global(p) { color: var(--ink); }
+	.bf a { color: var(--green); }
+	.bf__title { font-family: var(--font-head); font-size: 2rem; color: var(--green) !important; margin: 0 0 8px; line-height: 1.1; }
+	.bf__loading { min-height: 300px; display: grid; place-items: center; color: var(--muted) !important; }
+	.bf__group { border: 0; padding: 0; margin: 0 0 18px; }
+	.bf__group legend, .bf__field > span, .bf__cal-head span {
+		font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--green); margin-bottom: 8px; padding: 0;
+	}
+	.bf__chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+	.bf__chips--times { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+	.bf__chip {
+		font: inherit; font-size: 0.95rem; cursor: pointer; padding: 8px 6px; border-radius: var(--radius);
+		border: 1px solid var(--line); background: #fff; color: var(--green); display: grid; line-height: 1.25;
+	}
+	.bf__chip small { color: var(--muted); font-size: 0.8rem; }
+	.bf__chip:hover { border-color: var(--green); }
+	.bf__chip[aria-pressed='true'] { background: var(--green); border-color: var(--green); color: var(--cream); }
+	.bf__chip[aria-pressed='true'] small { color: rgba(247, 243, 234, 0.8); }
+	.bf__row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; align-items: end; }
+	.bf__field { display: grid; margin-bottom: 0; }
+	.bf__field small { text-transform: none; letter-spacing: 0; color: var(--muted); }
+	.bf__field select, .bf__field input, .bf__field textarea {
+		font: inherit; font-size: 1rem; padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; color: var(--ink); width: 100%;
+	}
+	.bf__field textarea { resize: vertical; }
+	.bf__details > .bf__field { margin-bottom: 14px; }
+	.bf__check { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; cursor: pointer; color: var(--green); }
+	.bf__check input { width: 18px; height: 18px; accent-color: var(--green); }
+	.bf__check small { color: var(--muted); }
+	.bf__cal { margin-bottom: 16px; }
+	.bf__cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+	.bf__cal-head span { margin: 0; }
+	.bf__nav { font: inherit; font-size: 1.4rem; line-height: 1; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--green); cursor: pointer; }
+	.bf__nav:disabled { opacity: 0.35; cursor: default; }
+	.bf__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; transition: opacity 0.2s; }
+	.bf__grid--loading { opacity: 0.45; pointer-events: none; }
+	.bf__dow { text-align: center; font-size: 0.75rem; color: var(--muted); }
+	.bf__day { font: inherit; font-size: 0.95rem; height: 40px; border: 1px solid transparent; border-radius: var(--radius); background: #fff; color: var(--green); cursor: pointer; }
+	.bf__day:hover:not(:disabled) { border-color: var(--green); }
+	.bf__day:disabled { background: transparent; color: #b5b0a5; cursor: default; }
+	.bf__day[aria-pressed='true'] { background: var(--green); color: var(--cream); }
+	.bf__hint { font-size: 0.9rem; margin: 8px 0 0; color: var(--muted) !important; }
+	.bf__link { font: inherit; background: none; border: 0; padding: 0; color: var(--green); text-decoration: underline; cursor: pointer; }
+	.bf__back { margin-bottom: 12px; text-decoration: none; }
+	.bf__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px; }
+	.bf__total { margin: 0; color: var(--green) !important; font-size: 1.1rem; }
+	.bf__total small { color: var(--muted); font-size: 0.85rem; }
+	.bf__foot .btn:disabled { opacity: 0.45; cursor: default; }
+	.bf__error { color: #9b2c1f !important; font-size: 0.95rem; }
+	.bf__summary { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; color: var(--green) !important; }
+	.bf__fine { font-size: 0.85rem; color: var(--muted) !important; margin: 12px 0 0; }
+	.bf__hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+	.bf__done .bf__when { font-size: 1.25rem; color: var(--green) !important; }
+	@media (max-width: 600px) {
+		.bf { padding: 22px 16px; }
+		.bf__row { grid-template-columns: 1fr; }
+	}
+</style>

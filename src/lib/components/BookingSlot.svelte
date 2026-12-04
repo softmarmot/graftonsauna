@@ -1,5 +1,6 @@
 <!--
-	Booking area. Embeds Square's booking page for the sauna service when `booking.serviceUrl`
+	Booking area. Shows our own booking form when `booking.apiUrl` is set (see worker/).
+	Otherwise embeds Square's booking page for the sauna service when `booking.serviceUrl`
 	is set in src/lib/site.ts (guests skip the "pick a service" step), else the Square
 	Appointments widget when `booking.widgetScriptSrc` is set, otherwise a placeholder.
 	Square's widget script writes its iframe in place with document.write, so it is
@@ -7,6 +8,7 @@
 -->
 <script lang="ts">
 	import { booking, site } from '#lib';
+	import BookingForm from './BookingForm.svelte';
 	let {
 		title = 'Book your session',
 		intro = 'Pick a date, a time and how long you want the room. Square sends a confirmation by email and a reminder by text before you arrive.'
@@ -37,7 +39,9 @@
 			</div>
 		</div>
 		<div class="booking__widget">
-			{#if booking.serviceUrl}
+			{#if booking.apiUrl}
+				<BookingForm />
+			{:else if booking.serviceUrl}
 				<iframe
 					class="booking__frame"
 					src={booking.serviceUrl}

@@ -1,5 +1,5 @@
 <!--
-	Full-width Google Maps band for the location in src/lib/site.ts (no API key).
+	Full-width Google Maps band for the location in src/lib/site.svelte.ts (no API key).
 	Spans the whole viewport, edge to edge, like a section of its own.
 -->
 <script lang="ts">
@@ -8,7 +8,7 @@
 
 <section class="map" aria-label="Map">
 	<iframe
-		src={mapEmbedUrl}
+		src={mapEmbedUrl()}
 		title="Map showing {site.name}"
 		loading="lazy"
 		referrerpolicy="no-referrer-when-downgrade"

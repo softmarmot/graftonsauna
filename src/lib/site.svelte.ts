@@ -1,29 +1,49 @@
-// Single place for business details and the booking integration.
-// Everything here is DEMO data. Swap in the real values before launch.
+// Single place for business details, prices and the booking integration.
+//
+// Square is the source of truth. These values are a snapshot of Square (Dec 2026) so the
+// pages render complete without JavaScript and if Square can't be reached. In the browser,
+// loadSquare() (src/lib/square.ts) fetches the live values through the booking server and
+// updates these objects; everything that reads them re-renders.
 
-export const site = {
-  name: 'Crafton Sauna',
-  wordmark: 'CRAFTON',
+export const site = $state({
+  name: 'Grafton Sauna',
+  wordmark: 'GRAFTON',
   tagline: 'Hot sauna, cold water, good company.',
-  phone: '(555) 014-2290',
-  phoneHref: 'tel:+15550142290',
-  email: 'hello@craftonsauna.example',
-  address: ['18 Millbrook Lane', 'Crafton, ST 00000'],
-  // Map + directions. `mapQuery` is what Google Maps searches for: a street
-  // address or "lat,lng". Placeholder until the real location is known.
-  mapQuery: 'Grafton, MA',
+  phone: '(216) 704-8163',
+  phoneHref: 'tel:+12167048163',
+  email: 'graftonsauna@gmail.com',
+  address: ['35740 Royalton Rd', 'Grafton, OH 44044'],
+  // What Google Maps searches for: "lat,lng" or a street address.
+  mapQuery: '41.3149946,-82.0161569',
   mapZoom: 14,
   // Footer credit. TODO: confirm the developer's site URL.
   credit: { name: 'softmarmot', url: 'https://github.com/softmarmot' },
-  instagram: '#',
-  facebook: '#',
+  // Empty hides the icon. Square's location profile has none set yet.
+  instagram: '',
+  facebook: '',
   hours: [
-    { days: 'Monday', time: 'Closed' },
-    { days: 'Tue – Thu', time: '10:00 am – 9:00 pm' },
-    { days: 'Fri – Sat', time: '9:00 am – 10:00 pm' },
-    { days: 'Sunday', time: '9:00 am – 7:00 pm' },
+    { days: 'Mon – Fri', time: '9:00 am – 5:00 pm' },
+    { days: 'Sat – Sun', time: 'Closed' },
   ],
-};
+});
+
+// The "Private sauna" service in Square: lengths and prices, the "Extra guests" and
+// "Hot jacuzzi" add-ons, and the service description.
+export const pricing = $state({
+  lengths: [
+    { hours: 2, price: 250 },
+    { hours: 3, price: 350 },
+    { hours: 4, price: 400 },
+    { hours: 5, price: 450 },
+    { hours: 6, price: 500 },
+  ],
+  includedGuests: 4,
+  maxGuests: 8,
+  extraGuest: 50,
+  jacuzzi: 50,
+  description:
+    'Private use of the whole room for up to 8 people. Electric heater, bucket shower, optional hot jacuzzi. Bring a swimsuit and towel. The time shown includes 1 hour for us to clean the room after you leave. Please cancel or move your booking at least 24 hours before.',
+});
 
 // ---------------------------------------------------------------------------
 // Booking (Square Appointments)
@@ -65,8 +85,8 @@ export const booking = {
 };
 
 /** Google Maps embed (no API key needed) and directions link, built from site.mapQuery. */
-export const mapEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&z=${site.mapZoom}&output=embed`;
-export const mapUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(site.mapQuery)}`;
+export const mapEmbedUrl = () => `https://maps.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&z=${site.mapZoom}&output=embed`;
+export const mapUrl = () => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(site.mapQuery)}`;
 
 /**
  * Background photo for the fixed-background "ritual" band on the home page.

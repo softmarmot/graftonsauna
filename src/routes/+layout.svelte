@@ -5,11 +5,16 @@
 	import { resolve } from '$app/paths';
 	import Logo from '#lib/components/Logo.svelte';
 	import BookingSlot from '#lib/components/BookingSlot.svelte';
-	import { site, nav, bookHref, bookAttrs, mapUrl, reveal } from '#lib';
+	import { onMount } from 'svelte';
+	import { site, nav, booking, bookHref, bookAttrs, mapUrl, reveal, loadSquare } from '#lib';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 	let open = $state(false);
+	// Live business details and prices from Square (the built pages carry a snapshot).
+	onMount(() => {
+		if (booking.form) loadSquare();
+	});
 	const year = new Date().getFullYear();
 	const current = $derived(page.url.pathname.replace(/\/$/, ''));
 	const isCurrent = (href: string) => current === href.replace(/\/$/, '');
@@ -36,7 +41,7 @@
 	});
 </script>
 
-<div class="demo-note">Demo site. Name, phone, email, prices and photos are placeholders.</div>
+<div class="demo-note">Preview site. Photos are placeholders.</div>
 
 <header class="header" class:is-open={open} class:is-scrolled={scrolled}>
 	<div class="container header__inner">
@@ -67,15 +72,17 @@
 		<div>
 			<Logo tone="light" />
 			<p class="footer__tag">{site.tagline}</p>
+			{#if site.instagram || site.facebook}
 			<div class="footer__social">
-				<a href={site.instagram} aria-label="Instagram"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg></a>
-				<a href={site.facebook} aria-label="Facebook"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M14 8h3V4h-3c-2.8 0-4 1.7-4 4.2V10H7v4h3v7h4v-7h3l.5-4H14V8.6c0-.4.3-.6.6-.6z" /></svg></a>
+				{#if site.instagram}<a href={site.instagram} aria-label="Instagram"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg></a>{/if}
+				{#if site.facebook}<a href={site.facebook} aria-label="Facebook"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M14 8h3V4h-3c-2.8 0-4 1.7-4 4.2V10H7v4h3v7h4v-7h3l.5-4H14V8.6c0-.4.3-.6.6-.6z" /></svg></a>{/if}
 			</div>
+			{/if}
 		</div>
 		<div>
 			<h4>Visit</h4>
 			<p>{site.address[0]}<br />{site.address[1]}</p>
-			<a href={mapUrl} target="_blank" rel="noopener">Get directions →</a>
+			<a href={mapUrl()} target="_blank" rel="noopener">Get directions →</a>
 		</div>
 		<div>
 			<h4>Hours</h4>

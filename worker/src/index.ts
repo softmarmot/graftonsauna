@@ -5,7 +5,8 @@
  * and talks to Square's Bookings API, so the key never reaches the browser.
  *
  * Routes:
- *   GET  /api/service                         lengths, prices and add-on prices
+ *   GET  /api/service                         lengths, prices, add-on prices, description
+ *   GET  /api/business                        name, address, phone, email, hours (Square location)
  *   GET  /api/availability?variation=&month=  free start times for one length, one month
  *   POST /api/book                            create the customer (if new) and the booking
  *   GET  /oauth/start                         one-time "Connect Square" link for the owner
@@ -57,6 +58,8 @@ const SCOPES = [
 	'CUSTOMERS_READ',
 	'CUSTOMERS_WRITE',
 	'ITEMS_READ',
+	// Business name, address, phone, email, hours and description for the website.
+	'MERCHANT_PROFILE_READ',
 ];
 
 type Json = Record<string, any>;
@@ -85,6 +88,7 @@ export default {
 		try {
 			let res: Response;
 			if (url.pathname === '/api/service' && req.method === 'GET') res = json(await getService(env));
+			else if (url.pathname === '/api/business' && req.method === 'GET') res = json(await getBusiness(env));
 			else if (url.pathname === '/api/availability' && req.method === 'GET') res = json(await getAvailability(env, url));
 			else if (url.pathname === '/api/book' && req.method === 'POST') res = json(await book(env, req));
 			else if (url.pathname === '/oauth/start') return oauthStart(env, url);
@@ -125,6 +129,8 @@ export interface AddOns {
 }
 
 interface Catalog {
+	name: string;
+	description: string;
 	variations: Variation[];
 	addOns: AddOns;
 }
@@ -166,7 +172,12 @@ async function loadCatalog(env: Env): Promise<Catalog> {
 			}
 		}
 	}
-	const catalog = { variations, addOns };
+	const catalog: Catalog = {
+		name: item.item_data?.name ?? '',
+		description: item.item_data?.description_plaintext ?? item.item_data?.description ?? '',
+		variations,
+		addOns,
+	};
 	await cachePut('catalog', catalog, 300);
 	return catalog;
 }
@@ -185,13 +196,64 @@ async function prices(env: Env) {
 }
 
 async function getService(env: Env) {
+	const { name, description } = await loadCatalog(env);
 	return {
+		name,
+		description,
 		timezone: env.TIMEZONE,
 		includedGuests: num(env.INCLUDED_GUESTS, 4),
 		maxExtraGuests: num(env.MAX_EXTRA_GUESTS, 4),
 		...(await prices(env)),
 		variations: (await loadVariations(env)).map(({ version, ...v }) => v),
 	};
+}
+
+export interface Business {
+	name: string;
+	phone: string;
+	email: string;
+	address: string[];
+	/** For maps: "lat,lng" when Square has coordinates, else the address. */
+	mapQuery: string;
+	timezone: string;
+	/** Weekly hours, one entry per day Monday..Sunday; empty list = closed. */
+	hours: { day: string; open: string; close: string }[][];
+	description: string;
+	website: string;
+	instagram: string;
+	facebook: string;
+}
+
+const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
+/** The Square location's public details, for the website. */
+async function getBusiness(env: Env): Promise<Business> {
+	const cached = await cacheGet('business');
+	if (cached) return cached;
+	const { location: l } = await square(env, 'GET', `/v2/locations/${env.SQUARE_LOCATION_ID}`);
+	const a = l.address ?? {};
+	const cityLine = [a.locality, [a.administrative_district_level_1, a.postal_code].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+	const hours = DAYS.map((day) =>
+		(l.business_hours?.periods ?? [])
+			.filter((p: Json) => p.day_of_week === day)
+			.map((p: Json) => ({ day, open: String(p.start_local_time).slice(0, 5), close: String(p.end_local_time).slice(0, 5) }))
+			.sort((x: Json, y: Json) => x.open.localeCompare(y.open)),
+	);
+	const business: Business = {
+		name: l.business_name || l.name || '',
+		phone: l.phone_number ?? '',
+		email: l.business_email ?? '',
+		address: [[a.address_line_1, a.address_line_2].filter(Boolean).join(', '), cityLine].filter(Boolean),
+		mapQuery: l.coordinates ? `${l.coordinates.latitude},${l.coordinates.longitude}` : [a.address_line_1, cityLine].filter(Boolean).join(', '),
+		timezone: l.timezone ?? env.TIMEZONE,
+		hours,
+		description: l.description ?? '',
+		website: l.website_url ?? '',
+		instagram: l.instagram_username ? `https://instagram.com/${l.instagram_username}` : '',
+		facebook: l.facebook_url ?? '',
+	};
+	await cachePut('business', business, 300);
+	return business;
 }
 
 /** Free start times for one length over one month (YYYY-MM), grouped by local date. */

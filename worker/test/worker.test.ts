@@ -61,6 +61,8 @@ beforeEach(() => {
 					object: {
 						type: 'ITEM',
 						item_data: {
+							name: 'Private sauna',
+							description_plaintext: 'Private use of the whole room.',
 							modifier_list_info: [{ modifier_list_id: 'ML1' }, { modifier_list_id: 'ML2' }],
 							variations: [
 								{ id: 'V3', version: 7, item_variation_data: { name: '3 hours', service_duration: 3 * 3600_000, price_money: { amount: 30000 }, available_for_booking: true } },
@@ -92,6 +94,19 @@ beforeEach(() => {
 				}
 				slots = slots.filter((x) => x !== body.booking.start_at);
 				return ok({ booking: { id: 'B1' } });
+			case '/v2/locations/LOC':
+				return ok({
+					location: {
+						name: 'Main', business_name: 'Grafton Sauna', phone_number: '+1 216-704-8163', business_email: 'hi@example.com',
+						address: { address_line_1: '1 Main St', locality: 'Grafton', administrative_district_level_1: 'OH', postal_code: '44044' },
+						coordinates: { latitude: 41.3, longitude: -82.0 }, timezone: 'America/New_York',
+						business_hours: { periods: [
+							{ day_of_week: 'MON', start_local_time: '09:00:00', end_local_time: '17:00:00' },
+							{ day_of_week: 'TUE', start_local_time: '13:00:00', end_local_time: '21:00:00' },
+						] },
+						instagram_username: 'graftonsauna',
+					},
+				});
 			case '/oauth2/token':
 				return ok({ access_token: 'AT2', refresh_token: 'RT', expires_at: new Date(Date.now() + 30 * 86400_000).toISOString() });
 		}
@@ -116,6 +131,26 @@ test('service lists bookable lengths sorted, with add-on prices and CORS', async
 	assert.equal(d.extraGuestCents, 5000);
 	assert.equal(d.jacuzziCents, 6000);
 	assert.equal(d.variations[0].version, undefined);
+});
+
+test('service includes the Square name and description', async () => {
+	const d = await (await call('/api/service')).json();
+	assert.equal(d.name, 'Private sauna');
+	assert.equal(d.description, 'Private use of the whole room.');
+});
+
+test('business returns the Square location details', async () => {
+	const res = await call('/api/business');
+	assert.equal(res.status, 200);
+	const d = await res.json();
+	assert.equal(d.name, 'Grafton Sauna');
+	assert.deepEqual(d.address, ['1 Main St', 'Grafton, OH 44044']);
+	assert.equal(d.mapQuery, '41.3,-82');
+	assert.deepEqual(d.hours[0], [{ day: 'MON', open: '09:00', close: '17:00' }]);
+	assert.deepEqual(d.hours[1], [{ day: 'TUE', open: '13:00', close: '21:00' }]);
+	assert.deepEqual(d.hours[5], []);
+	assert.equal(d.instagram, 'https://instagram.com/graftonsauna');
+	assert.equal(d.facebook, '');
 });
 
 test('availability groups slots by local date', async () => {

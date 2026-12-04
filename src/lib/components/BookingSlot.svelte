@@ -1,7 +1,7 @@
 <!--
 	Booking area. Shows our own booking form when `booking.form` is on (see worker/).
 	Otherwise embeds Square's booking page for the sauna service when `booking.serviceUrl`
-	is set in src/lib/site.ts (guests skip the "pick a service" step), else the Square
+	is set in src/lib/site.svelte.ts (guests skip the "pick a service" step), else the Square
 	Appointments widget when `booking.widgetScriptSrc` is set, otherwise a placeholder.
 	Square's widget script writes its iframe in place with document.write, so it is
 	loaded inside a sandboxed srcdoc iframe; that works on client-side navigation too.
@@ -74,7 +74,7 @@
 					<p class="booking__ph-title">Square Appointments booking</p>
 					<p>
 						The live booking calendar loads here. Paste the widget script URL into
-						<code>booking.widgetScriptSrc</code> in <code>src/lib/site.ts</code>.
+						<code>booking.widgetScriptSrc</code> in <code>src/lib/site.svelte.ts</code>.
 					</p>
 				</div>
 			{/if}

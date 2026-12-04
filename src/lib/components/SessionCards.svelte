@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { sessions } from '#lib';
-	import { bookHref, bookAttrs } from '#lib';
+	import { buildSessions, pricing, bookHref, bookAttrs } from '#lib';
+	const sessions = $derived(buildSessions(pricing));
 </script>
 
 <div class="grid-3">

@@ -28,7 +28,7 @@ Every page ends with the booking section (`#book`).
 
 ## Where to change things
 
-- **Business details, hours, nav, booking links, map location (`mapQuery`):** `src/lib/site.ts`
+- **Business details, hours, prices, map location:** come from Square. The browser loads them live through the booking server (`src/lib/square.ts`); `src/lib/site.svelte.ts` holds the snapshot shown before that loads, plus nav and booking links
 - **Sessions, menu dishes, FAQ, testimonials:** `src/lib/data.ts`
 - **Colours and fonts:** `src/app.css` (`:root` tokens)
 - **Logo (concept #1, roof + steam):** `src/lib/components/Logo.svelte`
@@ -36,7 +36,7 @@ Every page ends with the booking section (`#book`).
 
 ## Booking (Square Appointments)
 
-All three settings live in `booking` in `src/lib/site.ts`:
+All three settings live in `booking` in `src/lib/site.svelte.ts`:
 
 1. `bookingUrl`: the Square online booking site link (Square Dashboard → Appointments → Online booking).
    Once it is set, every "Book" button opens Square. Until then the buttons scroll to the on-page booking section.

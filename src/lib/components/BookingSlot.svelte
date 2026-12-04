@@ -39,10 +39,10 @@
 		<div class="booking__widget">
 			{#if booking.serviceUrl}
 				<iframe
+					class="booking__frame"
 					src={booking.serviceUrl}
 					title="Book a session"
 					width="100%"
-					height="820"
 				></iframe>
 			{:else if widgetDoc}
 				<iframe
@@ -72,6 +72,11 @@
 	.booking__text p { color: rgba(247, 243, 234, 0.82); }
 	.booking__help a { color: var(--cream); }
 	.booking__widget iframe { border: 0; border-radius: var(--radius); background: #fff; }
+	/* Square's page can't tell us its height (cross-origin, no resize messages), so the
+	   frame is sized to fit the longest step: the service page with all lengths and
+	   add-ons (~1320px of content at desktop width, ~1370px on phones). */
+	.booking__frame { display: block; height: 1400px; }
+	@media (max-width: 600px) { .booking__frame { height: 1460px; } }
 	.booking__ph {
 		border: 1.5px dashed rgba(247, 243, 234, 0.45); border-radius: var(--radius);
 		min-height: 420px; display: flex; flex-direction: column; align-items: center; justify-content: center;

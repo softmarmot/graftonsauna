@@ -25,7 +25,7 @@
 
 	let variationId = $state('');
 	let extraGuests = $state(0);
-	let jacuzzi = $state(false);
+	let jacuzzi = $state(true); // on by default; guests can untick it
 	let month = $state(''); // YYYY-MM
 	let days = $state<Record<string, string[]>>({});
 	let daysLoading = $state(false);

@@ -48,7 +48,7 @@ export const booking = {
   // Our own booking form, backed by the booking server in worker/ (a Cloudflare Worker
   // that talks to Square's API). Set at build time from VITE_BOOKING_API_URL:
   //   "/"                          the site is served by the Worker itself (Cloudflare)
-  //   https://….workers.dev        the site is elsewhere (GitHub Pages: repository variable BOOKING_API_URL)
+  //   https://….workers.dev        the site is hosted somewhere else
   //   empty                        no form; "Book" buttons link out to Square's booking page
   form: !!bookingApi,
   apiUrl: bookingApi === '/' ? '' : bookingApi.replace(/\/$/, ''),

@@ -7,7 +7,7 @@
 	loaded inside a sandboxed srcdoc iframe; that works on client-side navigation too.
 -->
 <script lang="ts">
-	import { booking, site, embedsAllowed, setConsent } from '#lib';
+	import { booking, site } from '#lib';
 	import BookingForm from './BookingForm.svelte';
 	let {
 		title = 'Book your session',
@@ -41,13 +41,6 @@
 		<div class="booking__widget">
 			{#if booking.form}
 				<BookingForm />
-			{:else if (booking.serviceUrl || widgetDoc) && !embedsAllowed()}
-				<!-- Square's booking frame sets cookies, so it waits for cookie consent. -->
-				<div class="booking__ph">
-					<p class="booking__ph-title">Booking calendar</p>
-					<p>The calendar is provided by Square, which sets cookies when it loads.</p>
-					<button type="button" class="btn btn--light" onclick={() => setConsent('accepted')}>Show the calendar</button>
-				</div>
 			{:else if booking.serviceUrl}
 				<iframe
 					class="booking__frame"

@@ -1,5 +1,5 @@
 <!--
-	Booking area. Shows our own booking form when `booking.apiUrl` is set (see worker/).
+	Booking area. Shows our own booking form when `booking.form` is on (see worker/).
 	Otherwise embeds Square's booking page for the sauna service when `booking.serviceUrl`
 	is set in src/lib/site.ts (guests skip the "pick a service" step), else the Square
 	Appointments widget when `booking.widgetScriptSrc` is set, otherwise a placeholder.
@@ -39,7 +39,7 @@
 			</div>
 		</div>
 		<div class="booking__widget">
-			{#if booking.apiUrl}
+			{#if booking.form}
 				<BookingForm />
 			{:else if booking.serviceUrl}
 				<iframe

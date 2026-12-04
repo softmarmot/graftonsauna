@@ -42,12 +42,16 @@ export const site = {
 //                  the address bar; use the booking SITE link from Online Booking >
 //                  Channels, not the widget's, so add-ons show). When set, the booking section embeds this page
 //                  instead of the widget script. Update it if the service is re-created.
+const bookingApi = ((import.meta.env.VITE_BOOKING_API_URL as string | undefined) ?? '').trim();
+
 export const booking = {
-  // Our own booking server (worker/, a Cloudflare Worker that talks to Square's API).
-  // Set as the repository variable BOOKING_API_URL, e.g.
-  // https://grafton-sauna-booking.<your-subdomain>.workers.dev. When set, the booking
-  // section shows our own form instead of linking out to Square's booking page.
-  apiUrl: ((import.meta.env.VITE_BOOKING_API_URL as string | undefined) ?? '').replace(/\/$/, ''),
+  // Our own booking form, backed by the booking server in worker/ (a Cloudflare Worker
+  // that talks to Square's API). Set at build time from VITE_BOOKING_API_URL:
+  //   "/"                          the site is served by the Worker itself (Cloudflare)
+  //   https://….workers.dev        the site is elsewhere (GitHub Pages: repository variable BOOKING_API_URL)
+  //   empty                        no form; "Book" buttons link out to Square's booking page
+  form: !!bookingApi,
+  apiUrl: bookingApi === '/' ? '' : bookingApi.replace(/\/$/, ''),
   // Empty on purpose: embedded in an iframe, Square's booking site opens a new tab at
   // "Add" and loses the guest's picks (browsers keep embedded storage separate). So the
   // site links out to bookingUrl instead, where the whole flow runs in one tab.
@@ -95,7 +99,7 @@ export const heroVideo = {
  * booking section (it is in the layout, so every page has it). Without the widget they
  * open Square's booking page, and with neither they still scroll to the placeholder.
  */
-export const bookHref = booking.apiUrl || booking.serviceUrl || booking.widgetScriptSrc ? '#book' : booking.bookingUrl || '#book';
+export const bookHref = booking.form || booking.serviceUrl || booking.widgetScriptSrc ? '#book' : booking.bookingUrl || '#book';
 
 /** Link attributes for "Book" buttons: Square's page opens in a new tab so the site stays open. */
 export const bookAttrs: Record<string, string> = bookHref.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {};

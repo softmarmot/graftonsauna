@@ -235,6 +235,15 @@ test('other origins get no CORS allow header', async () => {
 	assert.equal(res.headers.get('Access-Control-Allow-Origin'), null);
 });
 
+test('other paths go to the website files when ASSETS is bound', async () => {
+	const seen: string[] = [];
+	const e = { ...env(), ASSETS: { fetch: async (r: Request) => { seen.push(new URL(r.url).pathname); return new Response('<html>'); } } };
+	const res = await worker.fetch(new Request('https://w.test/about'), e);
+	assert.equal(await res.text(), '<html>');
+	assert.deepEqual(seen, ['/about']);
+	assert.equal((await worker.fetch(new Request('https://w.test/api/nope'), e)).status, 404);
+});
+
 test('helpers', () => {
 	assert.equal(normalizePhone('(555) 555-0100'), '+15555550100');
 	assert.equal(normalizePhone('+44 20 7946 0958'), '+442079460958');

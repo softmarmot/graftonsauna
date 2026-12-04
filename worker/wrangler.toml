@@ -4,13 +4,22 @@ main = "src/index.ts"
 compatibility_date = "2025-06-01"
 workers_dev = true
 
+# The website (SvelteKit's static build). Files are served directly; requests that
+# match no file reach the Worker, which handles /api and /oauth and hands the rest
+# back to the assets, so unknown pages get build/404.html.
+[assets]
+directory = "../build"
+binding = "ASSETS"
+not_found_handling = "404-page"
+html_handling = "auto-trailing-slash"
+
 [vars]
 SQUARE_LOCATION_ID = "L5GBCZMNTZNNY"
 # The "Private sauna" service (the id at the end of the booking page link).
 SQUARE_SERVICE_ID = "HFV67QQECTOKYZ7TDC7U5I6B"
 TIMEZONE = "America/New_York"
 # Sites allowed to call this server (comma-separated). localhost is always allowed.
-ALLOWED_ORIGINS = "https://softmarmot.github.io"
+ALLOWED_ORIGINS = "https://softmarmot.github.io,https://graftonsauna.com,https://www.graftonsauna.com"
 # Base price covers INCLUDED_GUESTS; each extra guest costs EXTRA_GUEST_CENTS.
 INCLUDED_GUESTS = "4"
 MAX_EXTRA_GUESTS = "4"

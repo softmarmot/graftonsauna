@@ -1,4 +1,13 @@
 <script lang="ts">
+	// Fonts are bundled and served from the site itself (no request to Google Fonts).
+	// Latin subset only, same weights the Google Fonts link used to load.
+	import '@fontsource/cormorant-garamond/latin-400.css';
+	import '@fontsource/cormorant-garamond/latin-400-italic.css';
+	import '@fontsource/cormorant-garamond/latin-500.css';
+	import '@fontsource/cormorant-garamond/latin-600.css';
+	import '@fontsource/jost/latin-400.css';
+	import '@fontsource/jost/latin-500.css';
+	import '@fontsource/marcellus/latin-400.css';
 	import '../app.css';
 	import { page } from '$app/state';
 	import { onNavigate } from '$app/navigation';

@@ -1,6 +1,7 @@
 <!--
-	Booking area. Shows the Square Appointments widget when `booking.widgetScriptSrc`
-	is set in src/lib/site.ts, otherwise a clearly marked placeholder.
+	Booking area. Embeds Square's booking page for the sauna service when `booking.serviceUrl`
+	is set in src/lib/site.ts (guests skip the "pick a service" step), else the Square
+	Appointments widget when `booking.widgetScriptSrc` is set, otherwise a placeholder.
 	Square's widget script writes its iframe in place with document.write, so it is
 	loaded inside a sandboxed srcdoc iframe; that works on client-side navigation too.
 -->
@@ -36,7 +37,14 @@
 			</div>
 		</div>
 		<div class="booking__widget">
-			{#if widgetDoc}
+			{#if booking.serviceUrl}
+				<iframe
+					src={booking.serviceUrl}
+					title="Book a session"
+					width="100%"
+					height="820"
+				></iframe>
+			{:else if widgetDoc}
 				<iframe
 					srcdoc={widgetDoc}
 					title="Book a session"

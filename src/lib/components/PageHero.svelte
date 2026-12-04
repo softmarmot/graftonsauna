@@ -19,8 +19,8 @@
 		position?: string;
 		credit?: string;
 		creditUrl?: string;
-		/** Optional background video (MP4 URLs, tried in order). Plays on larger
-		 *  screens only; phones and reduced-motion visitors see the still image. */
+		/** Optional background video (MP4 URLs, tried in order). Plays on every
+		 *  screen; reduced-motion and Data Saver visitors see the still image. */
 		video?: string[];
 	};
 
@@ -33,11 +33,21 @@
 		children
 	}: { eyebrow?: string; title?: string; lead?: string; image?: HeroImage; steam?: boolean; children?: Snippet } = $props();
 
-	// Decided after load, so phones never download the video.
+	// Decided after load, so visitors who asked for less motion or data never
+	// download the video.
 	let playVideo = $state(false);
 	onMount(() => {
-		playVideo = !!image?.video?.length && matchMedia('(min-width: 761px) and (prefers-reduced-motion: no-preference)').matches;
+		const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+		playVideo = !!image?.video?.length && !saveData && matchMedia('(prefers-reduced-motion: no-preference)').matches;
 	});
+
+	// iOS only autoplays a video that is muted as an attribute, and a video
+	// added after load may need a nudge, so make sure of both.
+	function autoplay(node: HTMLVideoElement) {
+		node.muted = true;
+		node.setAttribute('muted', '');
+		node.play().catch(() => {});
+	}
 
 	const layers = (url: string) => (image?.fallback ? `url(${url}), url(${image.fallback})` : `url(${url})`);
 </script>
@@ -54,7 +64,7 @@
 			aria-hidden="true"
 		>
 			{#if playVideo}
-				<video autoplay muted loop playsinline preload="auto">
+				<video autoplay muted loop playsinline preload="auto" use:autoplay>
 					{#each image.video ?? [] as src}<source {src} type="video/mp4" />{/each}
 				</video>
 			{/if}

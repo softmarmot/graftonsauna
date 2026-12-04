@@ -5,7 +5,7 @@
 	import { faqs, heroVideos } from '#lib';
 	import { site } from '#lib';
 
-	// Header video, moved with the homepage parallax (still photo on phones).
+	// Header video, moved with the homepage parallax.
 	const hero = { ...heroVideos.feetOnWall, fallback: asset('images/parallax-sauna.jpg') };
 </script>
 

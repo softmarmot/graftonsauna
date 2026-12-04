@@ -103,7 +103,7 @@ export function heroImage(photo: StockPhoto, position = 'center') {
 /**
  * Free Pexels clips for PageHero video backgrounds. Sources are tried in order:
  * light files first, the large original last. The still (Pexels' poster frame)
- * shows on phones, under reduced motion and while the video loads.
+ * shows under reduced motion or Data Saver, and while the video loads.
  */
 function pexelsVideo(id: number, poster: string, sources: string[], credit: string, creditUrl: string) {
   const still = (w: number) => `https://images.pexels.com/videos/${id}/${poster}?auto=compress&w=${w}`;

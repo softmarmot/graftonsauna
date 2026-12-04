@@ -286,7 +286,9 @@ async function book(env: Env, req: Request) {
 	const jacuzziCents = jacuzzi ? p.jacuzziCents : 0;
 	const totalCents = variation.priceCents + extraCents + jacuzziCents;
 	const customerNote = [
-		`Guests: ${included + extraGuests} (${included} included${extraGuests ? ` + ${extraGuests} extra, ${money(extraCents)}` : ''})`,
+		extraGuests
+			? `Guests: ${included + extraGuests} (${included} included + ${extraGuests} extra, ${money(extraCents)})`
+			: `Guests: 1–${included} (included)`,
 		`Hot jacuzzi: ${jacuzzi ? `yes, ${money(jacuzziCents)}` : 'no'}`,
 		`Total to pay at the visit: ${money(totalCents)}`,
 		note ? `Note: ${note}` : '',

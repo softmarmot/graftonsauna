@@ -156,7 +156,7 @@ test('booking creates a new customer when the phone is new', async () => {
 	const cc = calls.find((c) => c.path === '/v2/customers')!;
 	assert.equal(cc.body.phone_number, '+15555550199');
 	const note = calls.find((c) => c.path === '/v2/bookings')!.body.booking.customer_note;
-	assert.match(note, /Guests: 4 \(4 included\)/);
+	assert.match(note, /Guests: 1–4 \(included\)/);
 	assert.match(note, /Hot jacuzzi: no/);
 });
 

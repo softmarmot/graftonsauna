@@ -90,6 +90,9 @@
 	function localDate(d: Date, timeZone: string) {
 		return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 	}
+	// Base price covers up to includedGuests people: "1–4 guests", then "5 guests", "6 guests"...
+	const guestsLabel = (extra: number) =>
+		extra ? `${(service?.includedGuests ?? 4) + extra} guests` : `1–${service?.includedGuests ?? 4} guests`;
 	const money = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 	const hours = (m: number) => (m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
 	const timeLabel = (iso: string) =>
@@ -177,7 +180,7 @@
 			<p class="bf__title">You're booked</p>
 			<p class="bf__when">{dateLabel(startAt)} at {timeLabel(startAt)}</p>
 			<p>
-				{variation?.name}, {service.includedGuests + extraGuests} guests{jacuzzi ? ', hot jacuzzi' : ''}.
+				{variation?.name}, {guestsLabel(extraGuests)}{jacuzzi ? ', hot jacuzzi' : ''}.
 				Total <strong>{money(totalCents)}</strong>, paid at the visit.
 			</p>
 			<p>Square will send a confirmation{email ? ' by email' : ''} and a reminder by text. Need to change it? Call <a href={site.phoneHref}>{site.phone}</a>.</p>
@@ -201,7 +204,7 @@
 				<select bind:value={extraGuests}>
 					{#each Array(service.maxExtraGuests + 1) as _, i}
 						<option value={i}>
-							{service.includedGuests + i} guests{i ? ` (+${money(i * service.extraGuestCents)})` : ' (included)'}
+							{guestsLabel(i)}{i ? ` (+${money(i * service.extraGuestCents)})` : ' (included)'}
 						</option>
 					{/each}
 				</select>
@@ -262,7 +265,7 @@
 			<button type="button" class="bf__link bf__back" onclick={() => (step = 'pick')}>‹ Change time</button>
 			<p class="bf__summary">
 				<strong>{dateLabel(startAt)}, {timeLabel(startAt)}</strong><br />
-				{variation?.name}, {service.includedGuests + extraGuests} guests{jacuzzi ? ', hot jacuzzi' : ''}
+				{variation?.name}, {guestsLabel(extraGuests)}{jacuzzi ? ', hot jacuzzi' : ''}
 			</p>
 			<div class="bf__row">
 				<label class="bf__field"><span>First name</span><input required autocomplete="given-name" bind:value={givenName} /></label>

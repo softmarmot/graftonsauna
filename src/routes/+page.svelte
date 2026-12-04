@@ -53,7 +53,9 @@
 		<p class="hero__lead">A Finnish-style sauna for up to 8 guests, with an ice-cold shock bucket, an optional hot jacuzzi and home-cooked food to order.</p>
 		<div class="btn-row">
 			<a class="btn btn--light" href={bookHref}>Book a session</a>
-			<a class="btn btn--ghost-light" href={booking.giftCardUrl}>Buy a gift card</a>
+			{#if booking.giftCardUrl}
+				<a class="btn btn--ghost-light" href={booking.giftCardUrl}>Buy a gift card</a>
+			{/if}
 		</div>
 	</div>
 	{#if heroVideo.credit}

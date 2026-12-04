@@ -35,6 +35,7 @@
 	</section>
 {/each}
 
+{#if booking.giftCardUrl}
 <section class="section">
 	<div class="container section-head" style="margin-bottom:0">
 		<p class="eyebrow">Gift cards</p>
@@ -43,6 +44,7 @@
 		<a class="btn" href={booking.giftCardUrl}>Buy a gift card</a>
 	</div>
 </section>
+{/if}
 
 <style>
 	.hero-cta { justify-content: center; margin-top: 28px; }

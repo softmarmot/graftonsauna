@@ -35,12 +35,13 @@ export const site = {
 // widgetScriptSrc: the src from Square's "Add a booking widget to your website" code,
 //                  looks like https://app.squareup.com/appointments/buyer/widget/.../....js
 //                  Leave empty to show the placeholder slot.
-// giftCardUrl:     Square eGift card order page.
+// giftCardUrl:     Square eGift card order page. Empty hides the gift card buttons.
 // ---------------------------------------------------------------------------
 export const booking = {
-  bookingUrl: '',
-  widgetScriptSrc: '',
-  giftCardUrl: '#',
+  bookingUrl: 'https://app.squareup.com/appointments/buyer/widget/9901f7s64kzf3t/L5GBCZMNTZNNY',
+  widgetScriptSrc: 'https://app.squareup.com/appointments/buyer/widget/9901f7s64kzf3t/L5GBCZMNTZNNY.js',
+  // No gift cards at launch: leave empty to hide every "Buy a gift card" button.
+  giftCardUrl: '',
 };
 
 /** Google Maps embed (no API key needed) and directions link, built from site.mapQuery. */
@@ -73,8 +74,12 @@ export const heroVideo = {
   creditUrl: 'https://www.pexels.com/video/a-sauna-with-a-sea-view-5976354/',
 };
 
-/** Where "Book" buttons go: Square's booking site if set, else the on-page booking section. */
-export const bookHref = booking.bookingUrl || '#book';
+/**
+ * Where "Book" buttons go. With the Square widget embedded, they scroll to the on-page
+ * booking section (it is in the layout, so every page has it). Without the widget they
+ * open Square's booking page, and with neither they still scroll to the placeholder.
+ */
+export const bookHref = booking.widgetScriptSrc ? '#book' : booking.bookingUrl || '#book';
 
 export const nav = [
   { href: '/', label: 'Home' },

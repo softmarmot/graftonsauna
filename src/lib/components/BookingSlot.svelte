@@ -28,7 +28,7 @@
 				<a href={site.phoneHref}>{site.phone}</a> or email <a href="mailto:{site.email}">{site.email}</a>.
 			</p>
 			<div class="btn-row">
-				{#if booking.bookingUrl}
+				{#if booking.bookingUrl && (booking.serviceUrl || widgetDoc)}
 					<a class="btn btn--light" href={booking.bookingUrl} target="_blank" rel="noopener">Open booking page</a>
 				{/if}
 				{#if booking.giftCardUrl}
@@ -52,6 +52,18 @@
 					height="820"
 					sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-top-navigation-by-user-activation"
 				></iframe>
+			{:else if booking.bookingUrl}
+				<div class="booking__card">
+					<p class="booking__card-title">Reserve the room</p>
+					<ol class="booking__steps">
+						<li>Pick how long you want the room</li>
+						<li>Add extra guests or the hot jacuzzi</li>
+						<li>Choose a free date and time</li>
+						<li>Leave your name and phone, and you're booked</li>
+					</ol>
+					<a class="btn booking__cta" href={booking.bookingUrl} target="_blank" rel="noopener">Book a session</a>
+					<p class="booking__note">Opens our booking page, powered by Square, in a new tab. Pay at the visit.</p>
+				</div>
 			{:else}
 				<div class="booking__ph">
 					<svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="10" width="36" height="32" rx="3" /><path d="M6 19h36M16 6v8M32 6v8M14 27h4M22 27h4M30 27h4M14 34h4M22 34h4" /></svg>
@@ -77,6 +89,13 @@
 	   add-ons (~1320px of content at desktop width, ~1370px on phones). */
 	.booking__frame { display: block; height: 1400px; }
 	@media (max-width: 600px) { .booking__frame { height: 1460px; } }
+	.booking__card { background: var(--cream); color: var(--green); border-radius: var(--radius); padding: 40px; }
+	.booking__card-title { font-family: var(--font-head); font-size: 2rem; margin: 0 0 16px; color: var(--green); }
+	.booking__steps { margin: 0 0 28px; padding-left: 1.3em; display: grid; gap: 10px; color: var(--green); }
+	.booking__steps li { color: var(--green); }
+	.booking__cta { width: 100%; text-align: center; }
+	.booking__note { font-size: 0.85rem; margin: 14px 0 0; color: var(--green-soft); }
+	@media (max-width: 600px) { .booking__card { padding: 28px 22px; } }
 	.booking__ph {
 		border: 1.5px dashed rgba(247, 243, 234, 0.45); border-radius: var(--radius);
 		min-height: 420px; display: flex; flex-direction: column; align-items: center; justify-content: center;

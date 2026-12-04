@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { sessions } from '#lib';
-	import { bookHref } from '#lib';
+	import { bookHref, bookAttrs } from '#lib';
 </script>
 
 <div class="grid-3">
@@ -15,7 +15,7 @@
 			<ul class="session__list">
 				{#each s.includes as i}<li>{i}</li>{/each}
 			</ul>
-			<a class="btn" class:btn--ghost={!s.featured} href={bookHref}>Book {s.name}</a>
+			<a class="btn" class:btn--ghost={!s.featured} href={bookHref} {...bookAttrs}>Book {s.name}</a>
 		</article>
 	{/each}
 </div>

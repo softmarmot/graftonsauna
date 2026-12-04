@@ -6,9 +6,9 @@
 	import Hours from '#lib/components/Hours.svelte';
 	import { site, mapUrl, photos, heroImage } from '#lib';
 
-	// Close-up of water on the stones: the subject sits in the middle of the frame,
-	// so it survives both the wide desktop crop and the tall phone crop.
-	const hero = { ...heroImage(photos.pouringWater), fallback: asset('images/parallax-sauna.jpg') };
+	// Sauna benches and a window onto the forest: clear lines and edges make the
+	// parallax easy to see, and the centred window holds up in wide and tall crops.
+	const hero = { ...heroImage(photos.saunaInterior), fallback: asset('images/parallax-sauna.jpg') };
 </script>
 
 <Seo title="Contact" description="How to find and contact {site.name}." />

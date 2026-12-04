@@ -12,6 +12,9 @@ directory = "../build"
 binding = "ASSETS"
 not_found_handling = "404-page"
 html_handling = "auto-trailing-slash"
+# Browser page loads (like opening /oauth/start) would otherwise be answered by the
+# 404 page without reaching the Worker, so these paths always go to the Worker first.
+run_worker_first = ["/api/*", "/oauth/*", "/health"]
 
 [vars]
 SQUARE_LOCATION_ID = "L5GBCZMNTZNNY"
@@ -19,7 +22,7 @@ SQUARE_LOCATION_ID = "L5GBCZMNTZNNY"
 SQUARE_SERVICE_ID = "HFV67QQECTOKYZ7TDC7U5I6B"
 TIMEZONE = "America/New_York"
 # Sites allowed to call this server (comma-separated). localhost is always allowed.
-ALLOWED_ORIGINS = "https://softmarmot.github.io,https://graftonsauna.com,https://www.graftonsauna.com"
+ALLOWED_ORIGINS = "https://graftonsauna.com,https://www.graftonsauna.com,https://grafton-sauna-booking.graftonsauna.workers.dev"
 # Base price covers INCLUDED_GUESTS; each extra guest costs EXTRA_GUEST_CENTS.
 INCLUDED_GUESTS = "4"
 MAX_EXTRA_GUESTS = "4"

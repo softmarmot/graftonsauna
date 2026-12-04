@@ -30,12 +30,6 @@ It runs on Cloudflare's free plan.
    - The site is then also served on `graftonsauna.com` and `www.graftonsauna.com`.
    - Change the Square Redirect URL to `https://graftonsauna.com/oauth/callback` and connect Square again.
 
-## The GitHub Pages copy
-
-`deploy.yml` still publishes the site to GitHub Pages. It shows the booking form only when the
-repository variable `BOOKING_API_URL` points to the Worker; otherwise its Book buttons link to Square.
-Once the domain works, GitHub Pages can be turned off.
-
 ## Settings
 
 Prices for extra guests and the jacuzzi come from the add-ons on the Square service

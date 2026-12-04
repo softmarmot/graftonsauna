@@ -55,23 +55,15 @@ npm run build    # static site in build/
 
 ## Deploy
 
-### GitHub Pages (current)
+### Cloudflare (current)
 
-`.github/workflows/deploy.yml` builds and deploys on every push to `main`. You can also run it by hand from the Actions tab.
+`.github/workflows/deploy-cloudflare.yml` builds the site and deploys it on every push to `main`. You can also run it by hand from the Actions tab.
+It deploys the site together with the booking server (`worker/`) as one Cloudflare Worker.
+The site is live at https://graftonsauna.com, https://www.graftonsauna.com and `https://grafton-sauna-booking.graftonsauna.workers.dev`.
+See `worker/README.md` for the one-time setup (secrets, Square app, connecting Square).
 
-One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-
-The site is then live at `https://<owner>.github.io/graftonsauna/`. The build sets `BASE_PATH=/graftonsauna`, so every link and asset is prefixed with that path.
-Internal links must use `resolve('/route')` from `$app/paths`, and files in `static/` must use `asset('file')` (no leading slash), so they keep working under that path.
-
-**Custom domain later:** add it under Settings → Pages, then create a repository variable `BASE_PATH` with an empty value
-(Settings → Secrets and variables → Actions → Variables) so the site builds at the root.
-
-To test the GitHub Pages build locally: `BASE_PATH=/graftonsauna npm run build`.
-
-### Other static hosts
-
-Cloudflare Pages or Netlify also work. Use the build command `npm run build`, the output directory `build`, and no `BASE_PATH`.
+Internal links use `resolve('/route')` from `$app/paths`, and files in `static/` use `asset('file')` (no leading slash).
+This keeps the site working if it is ever served under a sub-path again: set `BASE_PATH`, e.g. `BASE_PATH=/sub npm run build`.
 
 ### Before launch
 

@@ -12,6 +12,9 @@ directory = "../build"
 binding = "ASSETS"
 not_found_handling = "404-page"
 html_handling = "auto-trailing-slash"
+# Browser page loads (like opening /oauth/start) would otherwise be answered by the
+# 404 page without reaching the Worker, so these paths always go to the Worker first.
+run_worker_first = ["/api/*", "/oauth/*", "/health"]
 
 [vars]
 SQUARE_LOCATION_ID = "L5GBCZMNTZNNY"

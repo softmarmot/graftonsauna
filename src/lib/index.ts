@@ -5,3 +5,4 @@ export * from "./parallax";
 export * from "./photos";
 export * from "./reveal";
 export * from "./square";
+export * from "./consent.svelte";

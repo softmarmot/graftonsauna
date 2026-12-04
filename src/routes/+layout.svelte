@@ -5,14 +5,16 @@
 	import { resolve } from '$app/paths';
 	import Logo from '#lib/components/Logo.svelte';
 	import BookingSlot from '#lib/components/BookingSlot.svelte';
+	import CookieBanner from '#lib/components/CookieBanner.svelte';
 	import { onMount } from 'svelte';
-	import { site, nav, booking, bookHref, bookAttrs, mapUrl, reveal, loadSquare } from '#lib';
+	import { site, nav, booking, bookHref, bookAttrs, mapUrl, reveal, loadSquare, loadConsent, openConsent } from '#lib';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
 	let open = $state(false);
 	// Live business details and prices from Square (the built pages carry a snapshot).
 	onMount(() => {
+		loadConsent();
 		if (booking.form) loadSquare();
 	});
 	const year = new Date().getFullYear();
@@ -102,9 +104,12 @@
 	<div class="container footer__bottom">
 		<span>© {year} {site.name}. All rights reserved.</span>
 		<span>Payments by Square: Visa · Mastercard · Amex · Apple Pay · Google Pay</span>
+		<button type="button" class="footer__cookies" onclick={openConsent}>Cookie settings</button>
 		<span>Developed by <a href={site.credit.url} target="_blank" rel="noopener">{site.credit.name}</a></span>
 	</div>
 </footer>
+
+<CookieBanner />
 
 <style>
 	.header { position: sticky; top: 0; z-index: 50; background: rgba(251, 249, 244, 0.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); transition: box-shadow 0.3s ease; view-transition-name: site-header; }
@@ -151,6 +156,8 @@
 	.footer__hours li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
 	.footer__links { display: flex; flex-direction: column; gap: 2px; }
 	.footer__bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 56px; padding-top: 22px; border-top: 1px solid rgba(247, 243, 234, 0.15); font-size: 0.8rem; color: rgba(247, 243, 234, 0.55); }
+	.footer__cookies { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+	.footer__cookies:hover { color: var(--cream); text-decoration: underline; }
 	@media (max-width: 900px) { .footer__grid { grid-template-columns: 1fr 1fr; } }
 	@media (max-width: 560px) { .footer__grid { grid-template-columns: 1fr; } }
 </style>

@@ -8,14 +8,14 @@
 
 <Seo title="Contact" description="How to find and contact {site.name}." />
 
-<PageHero eyebrow="Get in touch" title="Contact & directions" lead="Questions about a booking, a private event or gift cards? We usually reply within a day." />
+<PageHero eyebrow="Get in touch" title="Contact & directions" lead="Questions about a booking, food or a private event? We usually reply within a day." />
 
 <section class="section">
 	<div class="container">
 		<div class="cards">
-			<a class="card c" href={site.phoneHref}><p class="eyebrow">Call</p><h3>{site.phone}</h3><p>Tue – Sun, during opening hours</p></a>
-			<a class="card c" href="mailto:{site.email}"><p class="eyebrow">Email</p><h3>{site.email}</h3><p>Bookings, gift cards and anything else</p></a>
-			<a class="card c" href={mapUrl} target="_blank" rel="noopener"><p class="eyebrow">Visit</p><h3>{site.address[0]}</h3><p>{site.address[1]} · free parking</p></a>
+			<a class="card c" href={site.phoneHref}><p class="eyebrow">Call</p><h3>{site.phone}</h3><p>During opening hours</p></a>
+			<a class="card c" href="mailto:{site.email}"><p class="eyebrow">Email</p><h3>{site.email}</h3><p>Bookings, food orders and anything else</p></a>
+			<a class="card c" href={mapUrl()} target="_blank" rel="noopener"><p class="eyebrow">Visit</p><h3>{site.address[0]}</h3><p>{site.address[1]} · free parking</p></a>
 		</div>
 		<div class="grid-2 lower">
 			<div>
@@ -26,7 +26,7 @@
 				<h2>Finding us</h2>
 				<p>{site.address[0]}<br />{site.address[1]}</p>
 				<p class="note">Arrive 10 minutes early so we can show you around. Your session time starts at the booked time.</p>
-				<p class="directions"><a class="btn btn--ghost" href={mapUrl} target="_blank" rel="noopener">Get directions</a></p>
+				<p class="directions"><a class="btn btn--ghost" href={mapUrl()} target="_blank" rel="noopener">Get directions</a></p>
 			</div>
 		</div>
 	</div>

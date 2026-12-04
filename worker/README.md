@@ -24,7 +24,7 @@ It runs on Cloudflare's free plan.
    - Also on the OAuth page, set the **Redirect URL** to `https://<site address>/oauth/callback`.
    - Add the GitHub secrets `SQUARE_APP_ID` and `SQUARE_APP_SECRET`, then run **Deploy to Cloudflare** again.
 4. **Connect Square.** Open `https://<site address>/oauth/start`, sign in to Square and click **Allow**.
-   You only need to do this once; the Worker renews access by itself.
+   You only need to do this once; the Worker renews access by itself. Connect again whenever a new version asks for more Square permissions (the business details on the site need "merchant profile read").
    - Until you do this, the form tells guests to call or links them to Square's booking page.
 5. **Your domain** (optional). Add the repository variable `SITE_DOMAIN` = `graftonsauna.com` and deploy again.
    - The site is then also served on `graftonsauna.com` and `www.graftonsauna.com`.

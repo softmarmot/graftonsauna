@@ -5,13 +5,13 @@
 	import SessionCards from '#lib/components/SessionCards.svelte';
 	import Hours from '#lib/components/Hours.svelte';
 	import Testimonials from '#lib/components/Testimonials.svelte';
-	import { site, booking, bookHref, bookAttrs, mapUrl, ritualPhoto, heroVideo, parallax, photos } from '#lib';
+	import { site, booking, bookHref, bookAttrs, mapUrl, ritualPhoto, heroVideo, parallax, photos, pricing, pricingSummary } from '#lib';
 	import MapEmbed from '#lib/components/MapEmbed.svelte';
 
 	const features = [
 		{ title: 'Electric sauna heat', tone: 'ember', photo: photos.electricHeater, text: 'A powerful electric heater with a basket of stones. Steady, even heat from the first minute, with steam whenever you want it.' },
 		{ title: 'Shock bucket', tone: 'water', photo: photos.woodenBucket, text: 'A bucket shower of ice-cold water: pull the rope and it tips over you. The moment everyone talks about afterwards.' },
-		{ title: 'Hot jacuzzi', tone: 'forest', photo: photos.hotTubDeck, text: 'Optional on any private booking, heated to 102°F and ready when you arrive.' },
+		{ title: 'Hot jacuzzi', tone: 'forest', photo: photos.hotTubDeck, text: 'Optional on any booking, heated to 102°F and ready when you arrive.' },
 		{ title: 'Home-cooked food', tone: 'wood', src: 'images/menu/khachapuri.jpg', text: 'Khinkali, borscht, plov and festive platters, cooked to order for your group.' }
 	] as const;
 
@@ -68,7 +68,7 @@
 		<div class="section-head">
 			<p class="eyebrow">Sessions</p>
 			<h2>Choose how you sauna</h2>
-			<p class="lead">One hour minimum, then add time in 30-minute steps. Every booking includes towels, water and tea.</p>
+			<p class="lead">{pricingSummary(pricing)}</p>
 		</div>
 		<SessionCards />
 	</div>
@@ -139,14 +139,13 @@
 			<p class="eyebrow">Opening hours</p>
 			<h2>When to find us</h2>
 			<Hours />
-			<p class="note">Community Sauna runs Tuesday and Thursday at 6:30 pm. Private bookings fill every other slot.</p>
 		</div>
 		<div>
 			<div class="visit__card">
 				<h3>Visit us</h3>
 				<p>{site.address[0]}<br />{site.address[1]}</p>
 				<p>Free parking on site.</p>
-				<a class="btn" href={mapUrl} target="_blank" rel="noopener">Get directions</a>
+				<a class="btn" href={mapUrl()} target="_blank" rel="noopener">Get directions</a>
 			</div>
 		</div>
 	</div>

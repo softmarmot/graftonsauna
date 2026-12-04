@@ -3,23 +3,28 @@
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import SessionCards from '#lib/components/SessionCards.svelte';
-	import { booking, bookHref, bookAttrs, photos } from '#lib';
+	import { booking, bookHref, bookAttrs, photos, pricing } from '#lib';
 
-	const details = [
-		{ t: 'Private Sauna', tone: 'wood', photo: photos.rusticSauna, p: ['The whole sauna house for your group of up to 8. The heater is switched on before you arrive, so the room is fully hot from your first minute.', 'Book one hour, or add time in 30-minute steps. Most groups stay two hours, which gives time for three or four relaxed rounds.'] },
-		{ t: 'Sauna & Jacuzzi', tone: 'forest', photo: photos.hotTubSnow, p: ['Everything in the private session, plus our hot jacuzzi. Warm water after the cold bucket is the best part of the evening.', 'Robes for every guest and a welcome drink are included.'] },
-		{ t: 'Community Sauna', tone: 'steam', photo: photos.pouringWater, p: ['A hosted, shared session on Tuesday and Thursday evenings. Our host runs the rounds, pours the steam and shows first-timers how it works.', 'A friendly way to try sauna if you are on your own. 18+, swimwear required.'] },
-	] as const;
+	const details = $derived([
+		{ t: 'Private Sauna', tone: 'wood', photo: photos.rusticSauna, p: [`The whole room for your group of up to ${pricing.maxGuests}. The heater is switched on before you arrive, so the room is fully hot from your first minute.`, `${pricing.lengths.map((l) => `${l.hours} hours $${l.price}`).join(' · ')}. The price covers up to ${pricing.includedGuests} guests; each extra guest is $${pricing.extraGuest}.`] },
+		{ t: 'Sauna & Jacuzzi', tone: 'forest', photo: photos.hotTubSnow, p: ['Everything in the private session, plus our hot jacuzzi. Warm water after the cold bucket is the best part of the evening.', `Add the hot jacuzzi to any booking for $${pricing.jacuzzi}.`] },
+	] as const);
 </script>
 
-<Seo title="Services" description="Private sauna sessions, hot jacuzzi and community nights." />
+<Seo title="Services" description="Private sauna sessions for up to 8 guests, with an optional hot jacuzzi." />
 
-<PageHero eyebrow="Services & pricing" title="Sauna sessions" lead="Every booking includes the sauna, shock bucket, showers, towels, water and tea.">
+<PageHero eyebrow="Services & pricing" title="Sauna sessions" lead="Every booking is the whole room: the sauna, the shock bucket, water and tea, and the hot jacuzzi if you add it.">
 	<div class="btn-row hero-cta"><a class="btn" href={bookHref} {...bookAttrs}>Book now</a></div>
 </PageHero>
 
 <section class="section">
 	<div class="container"><SessionCards /></div>
+	{#if pricing.description}
+		<div class="container good-to-know">
+			<p class="eyebrow">Good to know</p>
+			<p>{pricing.description}</p>
+		</div>
+	{/if}
 </section>
 
 {#each details as d, i}
@@ -48,5 +53,7 @@
 
 <style>
 	.hero-cta { justify-content: center; margin-top: 28px; }
+	.good-to-know { max-width: 760px; margin-top: 48px; text-align: center; }
+	.good-to-know p:last-child { color: var(--muted); }
 	@media (min-width: 761px) { .flip > :global(:first-child) { order: 2; } }
 </style>

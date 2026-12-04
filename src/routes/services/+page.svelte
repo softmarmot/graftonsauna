@@ -3,15 +3,15 @@
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import SessionCards from '#lib/components/SessionCards.svelte';
-	import { booking, bookHref, bookAttrs, photos, pricing } from '#lib';
+	import { booking, bookHref, bookAttrs, photos, pricing, guestsLine } from '#lib';
 
 	const details = $derived([
-		{ t: 'Private Sauna', tone: 'wood', photo: photos.rusticSauna, p: [`The whole room for your group of up to ${pricing.maxGuests}. The heater is switched on before you arrive, so the room is fully hot from your first minute.`, `${pricing.lengths.map((l) => `${l.hours} hours $${l.price}`).join(' · ')}. The price covers up to ${pricing.includedGuests} guests; each extra guest is $${pricing.extraGuest}.`] },
+		{ t: 'Private Sauna', tone: 'wood', photo: photos.rusticSauna, p: [`The whole room for your group: ${guestsLine(pricing)}. The heater is switched on before you arrive, so the room is fully hot from your first minute.`, `${pricing.lengths.map((l) => `${l.hours} hours $${l.price}`).join(' · ')}. The price is the same for 1 to ${pricing.includedGuests} guests.`] },
 		{ t: 'Sauna & Jacuzzi', tone: 'forest', photo: photos.hotTubSnow, p: ['Everything in the private session, plus our hot jacuzzi. Warm water after the cold bucket is the best part of the evening.', `Add the hot jacuzzi to any booking for $${pricing.jacuzzi}.`] },
 	] as const);
 </script>
 
-<Seo title="Services" description="Private sauna sessions for up to 8 guests, with an optional hot jacuzzi." />
+<Seo title="Services" description="Private sauna sessions: {guestsLine(pricing)}. Optional hot jacuzzi." />
 
 <PageHero eyebrow="Services & pricing" title="Sauna sessions" lead="Every booking is the whole room: the sauna, the shock bucket, water and tea, and the hot jacuzzi if you add it.">
 	<div class="btn-row hero-cta"><a class="btn" href={bookHref} {...bookAttrs}>Book now</a></div>

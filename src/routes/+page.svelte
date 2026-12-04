@@ -5,7 +5,7 @@
 	import SessionCards from '#lib/components/SessionCards.svelte';
 	import Hours from '#lib/components/Hours.svelte';
 	import Testimonials from '#lib/components/Testimonials.svelte';
-	import { site, booking, bookHref, bookAttrs, mapUrl, ritualPhoto, heroVideo, parallax, photos, pricing, pricingSummary } from '#lib';
+	import { site, booking, bookHref, bookAttrs, mapUrl, ritualPhoto, heroVideo, parallax, photos, pricing, pricingSummary, guestsLine } from '#lib';
 	import MapEmbed from '#lib/components/MapEmbed.svelte';
 
 	const features = [
@@ -48,9 +48,9 @@
 	<!-- Soft steam drifting up over the video. Pure CSS, decorative only. -->
 	<div class="hero__steam" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 	<div class="container hero__inner">
-		<p class="eyebrow eyebrow--light">Private sauna for up to 8</p>
+		<p class="eyebrow eyebrow--light">Private sauna for your group</p>
 		<h1>Heat, cold water<br />and time to slow down</h1>
-		<p class="hero__lead">A Finnish-style sauna for up to 8 guests, with an ice-cold shock bucket, an optional hot jacuzzi and home-cooked food to order.</p>
+		<p class="hero__lead">A Finnish-style sauna for your group ({guestsLine(pricing)}), with an ice-cold shock bucket, an optional hot jacuzzi and home-cooked food to order.</p>
 		<div class="btn-row">
 			<a class="btn btn--light" href={bookHref} {...bookAttrs}>Book a session</a>
 			{#if booking.giftCardUrl}

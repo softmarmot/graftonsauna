@@ -1,20 +1,24 @@
 <script lang="ts">
+	import { asset } from '$app/paths';
 	import Seo from '#lib/components/Seo.svelte';
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import SessionCards from '#lib/components/SessionCards.svelte';
-	import { booking, bookHref, bookAttrs, photos, pricing, guestsLine } from '#lib';
+	import { booking, bookHref, bookAttrs, photos, heroImage, pricing, guestsLine } from '#lib';
 
 	const details = $derived([
 		{ t: 'Private Sauna', tone: 'wood', photo: photos.rusticSauna, p: [`The whole room for your group: ${guestsLine(pricing)}. The heater is switched on before you arrive, so the room is fully hot from your first minute.`, `${pricing.lengths.map((l) => `${l.hours} hours $${l.price}`).join(' · ')}. The price is the same for 1 to ${pricing.includedGuests} guests.`] },
 		{ t: 'Sauna & Jacuzzi', tone: 'forest', photo: photos.hotTubSnow, p: ['Everything in the private session, plus our hot jacuzzi. Warm water after the cold bucket is the best part of the evening.', `Add the hot jacuzzi to any booking for $${pricing.jacuzzi}.`] },
 	] as const);
+
+	// Header photo (steam rising from the hot stones), moved with the homepage parallax.
+	const hero = { ...heroImage(photos.steam), fallback: asset('images/parallax-sauna.jpg') };
 </script>
 
 <Seo title="Services" description="Private sauna sessions: {guestsLine(pricing)}. Optional hot jacuzzi." />
 
-<PageHero eyebrow="Services & pricing" title="Sauna sessions" lead="Every booking is the whole room: the sauna, the shock bucket, water and tea, and the hot jacuzzi if you add it.">
-	<div class="btn-row hero-cta"><a class="btn" href={bookHref} {...bookAttrs}>Book now</a></div>
+<PageHero image={hero} eyebrow="Services & pricing" title="Sauna sessions" lead="Every booking is the whole room: the sauna, the shock bucket, water and tea, and the hot jacuzzi if you add it.">
+	<div class="btn-row hero-cta"><a class="btn btn--light" href={bookHref} {...bookAttrs}>Book now</a></div>
 </PageHero>
 
 <section class="section">

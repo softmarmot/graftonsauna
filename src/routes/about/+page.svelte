@@ -2,9 +2,14 @@
 	import { resolve, asset } from '$app/paths';
 	import Seo from '#lib/components/Seo.svelte';
 	import Photo from '#lib/components/Photo.svelte';
+	import PageHero from '#lib/components/PageHero.svelte';
 	import Logo from '#lib/components/Logo.svelte';
 	import Testimonials from '#lib/components/Testimonials.svelte';
-	import { site, photos, pricing } from '#lib';
+	import { site, photos, pricing, heroImage } from '#lib';
+
+	// Stacked log ends, like the log-end wall in the lounge. A repeating texture,
+	// so it reads the same in the wide desktop crop and the tall phone crop.
+	const hero = { ...heroImage(photos.logEnds), fallback: asset('images/parallax-sauna.jpg') };
 
 	const values = [
 		{ t: 'Real heat', d: 'A strong electric heater with a full basket of stones. Hot from the first minute, with as much steam as you like.' },
@@ -17,12 +22,10 @@
 
 <Seo title="About" description="The story behind {site.name}." />
 
-<section class="page-hero">
-	<div class="container">
-		<Logo size="lg" />
-		<p class="lead" style="margin-top:36px">A small sauna house built for slow evenings, good friends and the old ritual of heat and cold.</p>
-	</div>
-</section>
+<PageHero image={hero} steam>
+	<Logo size="lg" tone="light" />
+	<p class="lead" style="margin-top:36px">A small sauna house built for slow evenings, good friends and the old ritual of heat and cold.</p>
+</PageHero>
 
 <section class="section">
 	<div class="container grid-2">

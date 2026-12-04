@@ -86,6 +86,12 @@ export const photos = {
     'Barnabas Davoti / Unsplash',
     'https://unsplash.com/photos/a-hot-tub-in-the-middle-of-a-snowy-field-3k7qEMZjhqo',
   ),
+  logEnds: unsplash(
+    'photo-1699654042069-10ffbfe12f01',
+    'Wall of stacked log ends',
+    'Keith Misner / Unsplash',
+    'https://unsplash.com/photos/a-bunch-of-logs-stacked-on-top-of-each-other-lNucyMOwL_M',
+  ),
 } satisfies Record<string, StockPhoto>;
 
 /** A stock photo sized for a full-width PageHero background (phones get a smaller file). */

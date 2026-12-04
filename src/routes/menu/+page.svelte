@@ -5,7 +5,7 @@
 	import Photo from '#lib/components/Photo.svelte';
 	import { dishes, platters, kitchenPromises, site, heroVideos } from '#lib';
 
-	// Header video (steaming pot on the stove), moved with the homepage parallax (still photo on phones).
+	// Header video (steaming pot on the stove), moved with the homepage parallax.
 	const hero = { ...heroVideos.steamingPot, fallback: asset('images/parallax-sauna.jpg') };
 </script>
 

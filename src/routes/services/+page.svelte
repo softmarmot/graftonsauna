@@ -11,7 +11,7 @@
 		{ t: 'Sauna & Jacuzzi', tone: 'forest', photo: photos.hotTubSnow, p: ['Everything in the private session, plus our hot jacuzzi. Warm water after the cold bucket is the best part of the evening.', `Add the hot jacuzzi to any booking for $${pricing.jacuzzi}.`] },
 	] as const);
 
-	// Header video, moved with the homepage parallax (still photo on phones).
+	// Header video, moved with the homepage parallax.
 	const hero = { ...heroVideos.saunaWhisk, fallback: asset('images/parallax-sauna.jpg') };
 </script>
 

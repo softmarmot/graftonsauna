@@ -6,7 +6,7 @@
 	import Hours from '#lib/components/Hours.svelte';
 	import { site, mapUrl, heroVideos } from '#lib';
 
-	// Header video, moved with the homepage parallax (still photo on phones).
+	// Header video, moved with the homepage parallax.
 	const hero = { ...heroVideos.lobby, fallback: asset('images/parallax-sauna.jpg') };
 </script>
 

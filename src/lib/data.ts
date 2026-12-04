@@ -5,11 +5,16 @@ import { pricing, site } from './site.svelte';
 
 type Pricing = typeof pricing;
 
-/** "Book 2 to 6 hours. Up to 4 guests are included, ..." from the Square prices. */
+/** "4 guests included; up to 8 with extra guests at $50 each" from the Square prices. */
+export function guestsLine(p: Pricing = pricing) {
+  return `${p.includedGuests} guests included; up to ${p.maxGuests} with extra guests at $${p.extraGuest} each`;
+}
+
+/** "Book 2 to 6 hours. The price covers up to 4 guests, ..." from the Square prices. */
 export function pricingSummary(p: Pricing = pricing) {
   const first = p.lengths[0], last = p.lengths[p.lengths.length - 1];
   const span = first && last && first.hours !== last.hours ? `${first.hours} to ${last.hours} hours` : `${first?.hours ?? 2} hours`;
-  return `Book ${span}. Up to ${p.includedGuests} guests are included; extra guests are $${p.extraGuest} each, up to ${p.maxGuests}. The hot jacuzzi is $${p.jacuzzi} more.`;
+  return `Book ${span}. The price covers up to ${p.includedGuests} guests. Bringing more? Each extra guest is $${p.extraGuest}, up to ${p.maxGuests} in total. The hot jacuzzi is $${p.jacuzzi} more.`;
 }
 
 /** The three pricing cards, built from the Square prices. */
@@ -40,11 +45,11 @@ export function buildSessions(p: Pricing = pricing) {
     {
       name: 'Bigger Group',
       price: p.extraGuest,
-      unit: 'per extra guest',
-      extra: `Up to ${p.maxGuests} guests in total`,
+      unit: 'extra guest',
+      extra: `Guest ${p.includedGuests + 1} to ${p.maxGuests}, on top of the booking price`,
       guests: `${p.includedGuests + 1}–${p.maxGuests} guests`,
       blurb: `The price covers up to ${p.includedGuests} people. Bringing more friends? Add them when you book.`,
-      includes: [`+$${p.extraGuest} per guest, any length`, `Up to ${p.maxGuests} people in the room`, 'Same private booking', 'Pay at the visit'],
+      includes: [`+$${p.extraGuest} for each guest over ${p.includedGuests}`, `Same price for any length`, `Up to ${p.maxGuests} people in total`, 'Pay at the visit'],
       featured: false,
     },
   ];
@@ -73,10 +78,10 @@ export const kitchenPromises = ['Only fresh ingredients', 'Cooked with heart', '
 
 export const faqs = [
   { q: 'What should I bring?', a: 'A swimsuit and a towel, plus water shoes or flip-flops. Water and tea are on us.' },
-  { q: 'Is the sauna private?', get a() { return `Yes. Every booking is the whole room, just for your group of up to ${pricing.maxGuests} people.`; } },
+  { q: 'Is the sauna private?', get a() { return `Yes. Every booking is the whole room, just for your group: ${guestsLine(pricing)}.`; } },
   { q: 'How hot is the sauna?', a: 'Usually between 170°F and 195°F. The electric heater has a basket of stones, so you can pour water for steam and make each round as gentle or as strong as you like.' },
   { q: 'What is a shock bucket?', a: 'A bucket of ice-cold water above your head that you tip over yourself with a pull of the rope. It is the fastest way to cool down between sauna rounds.' },
-  { q: 'How long can I book?', get a() { return `${pricing.lengths.map((l) => `${l.hours} hours $${l.price}`).join(', ')}. The whole booked time is yours: we clean the room after you leave. The price covers up to ${pricing.includedGuests} guests; each extra guest is $${pricing.extraGuest}, up to ${pricing.maxGuests}. The hot jacuzzi is $${pricing.jacuzzi} more. You pay at the visit.`; } },
+  { q: 'How long can I book?', get a() { return `${pricing.lengths.map((l) => `${l.hours} hours $${l.price}`).join(', ')}. The whole booked time is yours: we clean the room after you leave. The price covers up to ${pricing.includedGuests} guests; each extra guest is $${pricing.extraGuest}, up to ${pricing.maxGuests} in total. The hot jacuzzi is $${pricing.jacuzzi} more. You pay at the visit.`; } },
   { q: 'Can we order food?', a: 'Yes. Our home-cooked dishes and festive platters are made to order. Call us at least a day ahead and they will be ready when you arrive.' },
   { q: 'Is swimwear required?', a: 'It is up to your group: every booking is private.' },
   { q: 'Can I come if I am pregnant or have a health condition?', a: 'Please check with your doctor before booking. Heat and cold exposure are not suitable for everyone.' },

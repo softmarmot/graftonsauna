@@ -42,7 +42,7 @@ export const pricing = $state({
   extraGuest: 50,
   jacuzzi: 50,
   description:
-    'Private use of the whole room for up to 8 people. Electric heater, bucket shower, optional hot jacuzzi. Bring a swimsuit and towel. The whole booked time is yours: we clean the room after you leave. Please cancel or move your booking at least 24 hours before.',
+    'Private use of the whole room. The price covers up to 4 people; extra guests are $50 each, up to 8 in total. Electric heater, bucket shower, optional hot jacuzzi. Bring a swimsuit and towel. The whole booked time is yours: we clean the room after you leave. Please cancel or move your booking at least 24 hours before.',
 });
 
 // ---------------------------------------------------------------------------

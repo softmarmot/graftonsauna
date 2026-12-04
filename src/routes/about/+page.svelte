@@ -4,7 +4,7 @@
 	import Photo from '#lib/components/Photo.svelte';
 	import Logo from '#lib/components/Logo.svelte';
 	import Testimonials from '#lib/components/Testimonials.svelte';
-	import { site, photos } from '#lib';
+	import { site, photos, pricing } from '#lib';
 
 	const values = [
 		{ t: 'Real heat', d: 'A strong electric heater with a full basket of stones. Hot from the first minute, with as much steam as you like.' },
@@ -72,7 +72,7 @@
 		<div>
 			<p class="eyebrow">Private hire</p>
 			<h2>Bring your people</h2>
-			<p>Birthdays, team days, a weekend with old friends. Book the whole sauna for your group of up to 8, add the jacuzzi and a festive platter, and we will have it all ready when you arrive.</p>
+			<p>Birthdays, team days, a weekend with old friends. Book the whole sauna for up to {pricing.includedGuests} guests, or up to {pricing.maxGuests} with extra guests, add the jacuzzi and a festive platter, and we will have it all ready when you arrive.</p>
 			<a class="btn" href={resolve('/contact')}>Ask about private hire</a>
 		</div>
 		<Photo label={photos.hotTubWater.alt} tone="forest" src={photos.hotTubWater.src} srcset={photos.hotTubWater.srcset} ratio="4 / 3" />

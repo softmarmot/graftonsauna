@@ -41,6 +41,10 @@ Square's own "Require full prepayment" setting only covers Square's booking page
 - **Refunds are manual**: Square won't refund automatically when a booking is cancelled. Refund from the transaction in the Dashboard.
 - Square charges 2.9% + 30¢ per online card payment (US).
 - **After this change, connect Square again** (step 4): the Worker needs the new "payments write" permission. Until then the form tells guests to call or book on Square's page.
+- **Apple Pay and Google Pay** show above the card field when the guest's browser offers them. Google Pay needs no setup. Apple Pay shows only in Safari on Apple devices, and only after the domain is registered:
+  1. In the Square Developer Console, open your app, switch to **Production** and open **Apple Pay**.
+  2. Download the domain verification file. Save it as `static/.well-known/apple-developer-merchantid-domain-association` (no file extension) and deploy.
+  3. Back in **Apple Pay**, click **Add domain** and add `graftonsauna.com`, then do the same for `www.graftonsauna.com`.
 - Set `PREPAYMENT = "none"` to go back to paying at the visit.
 
 ## Settings

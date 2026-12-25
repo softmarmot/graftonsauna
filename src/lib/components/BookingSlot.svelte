@@ -30,13 +30,19 @@
 				<a href={site.phoneHref}>{site.phone}</a> or email <a href="mailto:{site.email}">{site.email}</a>.
 			</p>
 			<div class="btn-row">
-				{#if booking.bookingUrl && (booking.serviceUrl || widgetDoc)}
+				{#if booking.bookingUrl && booking.form}
+					<!-- Second way to book, next to our own form (Mykyta, Dec 25 2026). -->
+					<a class="btn btn--light" href={booking.bookingUrl} target="_blank" rel="noopener">Book on Square</a>
+				{:else if booking.bookingUrl && (booking.serviceUrl || widgetDoc)}
 					<a class="btn btn--light" href={booking.bookingUrl} target="_blank" rel="noopener">Open booking page</a>
 				{/if}
 				{#if booking.giftCardUrl}
 					<a class="btn btn--ghost-light" href={booking.giftCardUrl}>Buy a gift card</a>
 				{/if}
 			</div>
+			{#if booking.bookingUrl && booking.form}
+				<p class="booking__alt">Prefer Square? "Book on Square" opens Square's own booking page in a new tab. The full price is paid by card there when you book.</p>
+			{/if}
 		</div>
 		<div class="booking__widget">
 			{#if booking.form}
@@ -87,6 +93,7 @@
 	.booking h2 { color: var(--cream); }
 	.booking__text p { color: rgba(247, 243, 234, 0.82); }
 	.booking__help a { color: var(--cream); }
+	.booking__alt { font-size: 0.9rem; margin-top: 12px; }
 	.booking__widget iframe { border: 0; border-radius: var(--radius); background: #fff; }
 	/* Square's page can't tell us its height (cross-origin, no resize messages), so the
 	   frame is sized to fit the longest step: the service page with all lengths and

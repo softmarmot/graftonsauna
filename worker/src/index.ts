@@ -446,12 +446,14 @@ async function book(env: Env, req: Request) {
 	const extraCents = extraGuests * p.extraGuestCents;
 	const jacuzziCents = jacuzzi ? p.jacuzziCents : 0;
 	const totalCents = variation.priceCents + extraCents + jacuzziCents;
+	// Payment first, so it's the first thing anyone sees in Square. Square's own booking page and
+	// emails can't know about our payment and will still say "Payment due at appointment".
 	const customerNote = [
+		payNow ? `PAID ONLINE: ${money(totalCents)} by card. Nothing to pay at the visit.` : `NOT PAID. Total to pay at the visit: ${money(totalCents)}`,
 		extraGuests
 			? `Guests: ${included + extraGuests} (${included} included + ${extraGuests} extra, ${money(extraCents)})`
 			: `Guests: 1–${included} (included)`,
 		`Hot jacuzzi: ${jacuzzi ? `yes, ${money(jacuzziCents)}` : 'no'}`,
-		payNow ? `Paid online when booking: ${money(totalCents)}` : `NOT PAID. Total to pay at the visit: ${money(totalCents)}`,
 		note ? `Note: ${note}` : '',
 	]
 		.filter(Boolean)

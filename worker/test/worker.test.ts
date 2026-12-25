@@ -353,7 +353,7 @@ test('prepaid booking authorizes, books, then captures the full total', async ()
 	assert.deepEqual(auth.amount_money, { amount: 41000, currency: 'USD' });
 	assert.equal(auth.customer_id, 'C1');
 	assert.equal(auth.location_id, 'LOC');
-	assert.match(calls.find((c) => c.path === '/v2/bookings')!.body.booking.customer_note, /Paid online when booking: \$410/);
+	assert.match(calls.find((c) => c.path === '/v2/bookings')!.body.booking.customer_note, /^PAID ONLINE: \$410 by card\. Nothing to pay at the visit\./);
 });
 
 test('prepaid booking needs a card token', async () => {

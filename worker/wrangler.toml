@@ -34,6 +34,9 @@ JACUZZI_CENTS = "5000"
 #   "choice"  guests pick "Pay now by card" (the default) or "Pay at the sauna"
 #   "none"    everyone pays at the visit
 PREPAYMENT = "choice"
+# Per connection (IP) and hour. Mistakes in the form never count.
+MAX_BOOKINGS_PER_HOUR = "10"
+MAX_REFUSED_CARDS_PER_HOUR = "5"
 
 # The deploy workflow creates this namespace on first run and fills in the id.
 [[kv_namespaces]]

@@ -5,12 +5,12 @@ import { pricing, site } from './site.svelte';
 
 type Pricing = typeof pricing;
 
-/** "4 guests included; up to 8 with extra guests at $50 each" from the Square prices. */
+/** "8 guests included; up to 12 with extra guests at $50 each" from the Square prices. */
 export function guestsLine(p: Pricing = pricing) {
   return `${p.includedGuests} guests included; up to ${p.maxGuests} with extra guests at $${p.extraGuest} each`;
 }
 
-/** "Book 2 to 6 hours. The price covers up to 4 guests, ..." from the Square prices. */
+/** "Book 2 to 6 hours. The price covers up to 8 guests, ..." from the Square prices. */
 export function pricingSummary(p: Pricing = pricing) {
   const first = p.lengths[0], last = p.lengths[p.lengths.length - 1];
   const span = first && last && first.hours !== last.hours ? `${first.hours} to ${last.hours} hours` : `${first?.hours ?? 2} hours`;

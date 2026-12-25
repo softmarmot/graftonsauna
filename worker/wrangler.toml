@@ -28,6 +28,9 @@ INCLUDED_GUESTS = "4"
 MAX_EXTRA_GUESTS = "4"
 EXTRA_GUEST_CENTS = "5000"
 JACUZZI_CENTS = "5000"
+# "full": guests pay the whole total by card when they book (Square's "Require full
+# prepayment" setting does not reach bookings made through the API). Anything else: pay at the visit.
+PREPAYMENT = "full"
 
 # The deploy workflow creates this namespace on first run and fills in the id.
 [[kv_namespaces]]

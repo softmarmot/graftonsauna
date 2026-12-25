@@ -30,6 +30,19 @@ It runs on Cloudflare's free plan.
    - The site is then also served on `graftonsauna.com` and `www.graftonsauna.com`.
    - Change the Square Redirect URL to `https://graftonsauna.com/oauth/callback` and connect Square again.
 
+## Prepayment
+
+With `PREPAYMENT = "full"` in `wrangler.toml` (the default), guests pay the whole total by card in the booking form.
+Square's own "Require full prepayment" setting only covers Square's booking page; bookings made through the API skip it, so the Worker takes the payment itself.
+
+- The form shows Square's card field (Web Payments SDK). The card number goes straight to Square and never touches this Worker.
+- The Worker holds the total on the card, creates the booking, then charges the card. If the booking fails, the hold is released, so nobody pays without a booking.
+- The payment shows in Square under **Payments & invoices > Transactions**, with the guest as the customer. The booking's note says "Paid online when booking". Square can't link the payment to the appointment through the API, so the appointment itself won't show a paid badge.
+- **Refunds are manual**: Square won't refund automatically when a booking is cancelled. Refund from the transaction in the Dashboard.
+- Square charges 2.9% + 30¢ per online card payment (US).
+- **After this change, connect Square again** (step 4): the Worker needs the new "payments write" permission. Until then the form tells guests to call or book on Square's page.
+- Set `PREPAYMENT = "none"` to go back to paying at the visit.
+
 ## Settings
 
 Prices for extra guests and the jacuzzi come from the add-ons on the Square service

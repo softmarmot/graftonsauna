@@ -19,6 +19,14 @@
  * APPOINTMENTS_ALL_WRITE (a personal access token holds every scope) as seller-level,
  * which fails with 403. So the owner connects once with the small set of scopes below.
  *
+ * Prepayment (PREPAYMENT = "full"): Square's "Require full prepayment" setting only applies
+ * to Square's own booking page; bookings made through the API skip it (Square's API has
+ * no field that links a payment to a booking, Dec 2026). So the Worker takes the payment
+ * itself: the form turns the card into a one-time token with Square's Web Payments SDK,
+ * the Worker authorizes the full total (not charged yet), creates the booking, and only
+ * then captures the payment. If the booking fails the authorization is voided, so a guest
+ * is never charged without a booking.
+ *
  * Add-ons: Square's documented API (Nov 2026) has no field for booking add-ons
  * (modifiers). The Worker sends them in the undocumented `modifier_ids` field anyway and
  * falls back to booking without it if Square refuses; either way the extras and the full
@@ -39,6 +47,8 @@ export interface Env {
 	MAX_EXTRA_GUESTS: string;
 	INCLUDED_GUESTS: string;
 	JACUZZI_CENTS: string;
+	/** "full": guests pay the whole total online when they book. Anything else: pay at the visit. */
+	PREPAYMENT?: string;
 	/** Optional, for tests: defaults to https://connect.squareup.com */
 	SQUARE_BASE?: string;
 }
@@ -60,6 +70,8 @@ const SCOPES = [
 	'ITEMS_READ',
 	// Business name, address, phone, email, hours and description for the website.
 	'MERCHANT_PROFILE_READ',
+	// Taking the prepayment when a guest books (PREPAYMENT = "full").
+	'PAYMENTS_WRITE',
 ];
 
 type Json = Record<string, any>;
@@ -117,6 +129,7 @@ export interface Variation {
 	name: string;
 	minutes: number;
 	priceCents: number;
+	currency: string;
 }
 
 /** Booking add-ons (Square "modifiers") found on the service, if any. */
@@ -149,6 +162,7 @@ async function loadCatalog(env: Env): Promise<Catalog> {
 			name: v.item_variation_data?.name ?? '',
 			minutes: Math.round((v.item_variation_data?.service_duration ?? 0) / 60000),
 			priceCents: v.item_variation_data?.price_money?.amount ?? 0,
+			currency: v.item_variation_data?.price_money?.currency ?? 'USD',
 		}))
 		.sort((a: Variation, b: Variation) => a.minutes - b.minutes);
 
@@ -195,8 +209,27 @@ async function prices(env: Env) {
 	};
 }
 
+const prepaid = (env: Env) => env.PREPAYMENT?.trim().toLowerCase() === 'full';
+
+/** The OAuth connection was made before payments were added, so it can't take payments yet. */
+async function canTakePayments(env: Env) {
+	const tok = JSON.parse((await env.TOKENS.get('oauth')) ?? '{}');
+	return Array.isArray(tok.scopes) && tok.scopes.includes('PAYMENTS_WRITE');
+}
+
+const RECONNECT = 'Online booking is being updated. Please call us to book.';
+
 async function getService(env: Env) {
 	const { name, description } = await loadCatalog(env);
+	const payment = prepaid(env)
+		? {
+				required: true,
+				// Both are public: Square's Web Payments SDK runs in the browser with them.
+				appId: env.SQUARE_APP_ID,
+				locationId: env.SQUARE_LOCATION_ID,
+				ready: await canTakePayments(env),
+			}
+		: { required: false };
 	return {
 		name,
 		description,
@@ -204,6 +237,7 @@ async function getService(env: Env) {
 		includedGuests: num(env.INCLUDED_GUESTS, 4),
 		maxExtraGuests: num(env.MAX_EXTRA_GUESTS, 4),
 		...(await prices(env)),
+		payment,
 		variations: (await loadVariations(env)).map(({ version, ...v }) => v),
 	};
 }
@@ -349,6 +383,8 @@ interface BookingRequest {
 	phone: string;
 	email: string;
 	note: string;
+	/** One-time card token from Square's Web Payments SDK, when prepayment is on. */
+	sourceId?: string;
 	/** Honeypot: real people never fill it in. */
 	website?: string;
 }
@@ -378,6 +414,10 @@ async function book(env: Env, req: Request) {
 	if (!givenName) throw new HttpError(400, 'Please enter your name.');
 	if (!phone) throw new HttpError(400, 'Please enter a valid phone number.');
 	if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Please check your email address.');
+	const payNow = prepaid(env);
+	const sourceId = String(body.sourceId ?? '');
+	if (payNow && !(await canTakePayments(env))) throw new HttpError(503, RECONNECT);
+	if (payNow && !sourceId) throw new HttpError(400, 'Please enter your card details.');
 
 	// Find the free slot again: this also gives the team member Square picked for it.
 	const slot = await findSlot(env, variation.id, startAt);
@@ -395,7 +435,7 @@ async function book(env: Env, req: Request) {
 			? `Guests: ${included + extraGuests} (${included} included + ${extraGuests} extra, ${money(extraCents)})`
 			: `Guests: 1–${included} (included)`,
 		`Hot jacuzzi: ${jacuzzi ? `yes, ${money(jacuzziCents)}` : 'no'}`,
-		`Total to pay at the visit: ${money(totalCents)}`,
+		payNow ? `Paid online when booking: ${money(totalCents)}` : `Total to pay at the visit: ${money(totalCents)}`,
 		note ? `Note: ${note}` : '',
 	]
 		.filter(Boolean)
@@ -427,18 +467,101 @@ async function book(env: Env, req: Request) {
 			],
 		},
 	});
+	// Prepayment, step 1: authorize the full total on the card. Nothing is charged yet.
+	const payment = payNow
+		? await authorizePayment(env, {
+				sourceId,
+				cents: totalCents,
+				currency: variation.currency,
+				customerId,
+				email,
+				note: `${variation.name}, ${localDate(new Date(slot.start_at), env.TIMEZONE)} ${givenName} ${familyName}`.trim(),
+			})
+		: null;
+
 	let data: Json;
 	try {
-		data = await square(env, 'POST', '/v2/bookings', bookingBody(modifierIds.length > 0));
+		try {
+			data = await square(env, 'POST', '/v2/bookings', bookingBody(modifierIds.length > 0));
+		} catch (e) {
+			// If Square rejects the undocumented field, book without it (the note still has the add-ons).
+			if (!(modifierIds.length && e instanceof SquareError && e.status === 400)) throw e;
+			console.warn('Square rejected modifier_ids, booking without them:', e.message);
+			data = await square(env, 'POST', '/v2/bookings', bookingBody(false));
+		}
 	} catch (e) {
-		// If Square rejects the undocumented field, book without it (the note still has the add-ons).
-		if (!(modifierIds.length && e instanceof SquareError && e.status === 400)) throw e;
-		console.warn('Square rejected modifier_ids, booking without them:', e.message);
-		data = await square(env, 'POST', '/v2/bookings', bookingBody(false));
+		// No booking, so release the hold on the guest's card.
+		if (payment) await cancelPayment(env, payment.id);
+		throw e;
 	}
 	console.log('Booked', data.booking?.id, 'modifier_ids sent:', modifierIds, 'returned:', JSON.stringify(data.booking?.appointment_segments?.[0]?.modifier_ids ?? null));
+
+	// Prepayment, step 2: the booking exists, so charge the card.
+	let receiptUrl: string | undefined;
+	if (payment) {
+		try {
+			const done = await square(env, 'POST', `/v2/payments/${payment.id}/complete`, {});
+			receiptUrl = done.payment?.receipt_url;
+		} catch (e) {
+			console.error('Capturing the payment failed, cancelling booking', data.booking?.id, e);
+			await square(env, 'POST', `/v2/bookings/${data.booking?.id}/cancel`, {
+				idempotency_key: crypto.randomUUID(),
+				booking_version: data.booking?.version ?? 0,
+			}).catch((err) => console.error('Cancelling the unpaid booking failed', data.booking?.id, err));
+			await cancelPayment(env, payment.id);
+			throw new HttpError(402, 'The payment did not go through, so nothing was booked. Please try again or call us.');
+		}
+	}
 	await cacheDelete(`avail/${variation.id}/${localDate(startAt, env.TIMEZONE).slice(0, 7)}`);
-	return { ok: true, bookingId: data.booking?.id, startAt: slot.start_at, totalCents };
+	return { ok: true, bookingId: data.booking?.id, startAt: slot.start_at, totalCents, paid: !!payment, receiptUrl };
+}
+
+/** Authorize (hold) the amount on the guest's card; capture it later with /complete. */
+async function authorizePayment(
+	env: Env,
+	p: { sourceId: string; cents: number; currency: string; customerId: string; email: string; note: string },
+): Promise<{ id: string }> {
+	const data = await square(env, 'POST', '/v2/payments', {
+		idempotency_key: crypto.randomUUID(),
+		source_id: p.sourceId,
+		amount_money: { amount: p.cents, currency: p.currency },
+		autocomplete: false,
+		// If the Worker never gets to capture it, Square voids the hold by itself.
+		delay_duration: 'PT10M',
+		delay_action: 'CANCEL',
+		location_id: env.SQUARE_LOCATION_ID,
+		customer_id: p.customerId,
+		buyer_email_address: p.email || undefined,
+		note: `Online booking: ${p.note}`.slice(0, 500),
+	});
+	if (!data.payment?.id) throw new Error('Square returned no payment');
+	return { id: data.payment.id };
+}
+
+async function cancelPayment(env: Env, id: string) {
+	await square(env, 'POST', `/v2/payments/${id}/cancel`, {}).catch((e) => console.error('Voiding payment failed', id, e));
+}
+
+/** Square's card error codes, in words a guest understands. */
+const CARD_ERRORS: Record<string, string> = {
+	CARD_DECLINED: 'Your card was declined.',
+	GENERIC_DECLINE: 'Your card was declined.',
+	INSUFFICIENT_FUNDS: 'Your card was declined for insufficient funds.',
+	CVV_FAILURE: 'The security code (CVV) does not match.',
+	ADDRESS_VERIFICATION_FAILURE: 'The ZIP code does not match your card.',
+	INVALID_POSTAL_CODE: 'The ZIP code does not match your card.',
+	CARD_EXPIRED: 'Your card has expired.',
+	INVALID_EXPIRATION: 'Please check the expiry date.',
+	INVALID_CARD: 'Please check your card number.',
+	INVALID_ACCOUNT: 'Please check your card number.',
+	CARD_NOT_SUPPORTED: 'This card is not accepted. Please use another one.',
+	CARD_DECLINED_VERIFICATION_REQUIRED: 'Your bank needs to verify this payment. Please try again.',
+	CARD_DECLINED_CALL_ISSUER: 'Your card was declined. Please call your bank or use another card.',
+	TRANSACTION_LIMIT: 'This amount is over your card limit.',
+	PAN_FAILURE: 'Please check your card number.',
+	EXPIRATION_FAILURE: 'Please check the expiry date.',
+	INVALID_PIN: 'Your card was declined.',
+	VOICE_FAILURE: 'Your card was declined. Please call your bank or use another card.',
 }
 
 async function findSlot(env: Env, variationId: string, startAt: Date): Promise<Json | null> {
@@ -509,7 +632,7 @@ async function oauthCallback(env: Env, url: URL): Promise<Response> {
 		code,
 		redirect_uri: `${url.origin}/oauth/callback`,
 	});
-	await saveTokens(env, tok);
+	await saveTokens(env, tok, SCOPES);
 	return page('Square is connected', 'The booking form on your website can now show free times and create bookings. You can close this tab.');
 }
 
@@ -524,7 +647,7 @@ async function tokenRequest(env: Env, extra: Json): Promise<Json> {
 	return data;
 }
 
-async function saveTokens(env: Env, tok: Json) {
+async function saveTokens(env: Env, tok: Json, scopes?: string[]) {
 	const prev = JSON.parse((await env.TOKENS.get('oauth')) ?? '{}');
 	await env.TOKENS.put(
 		'oauth',
@@ -533,6 +656,8 @@ async function saveTokens(env: Env, tok: Json) {
 			expires_at: tok.expires_at,
 			// Square's code-flow refresh token doesn't change, but keep the newest one if sent.
 			refresh_token: tok.refresh_token ?? prev.refresh_token,
+			// What the owner allowed when they connected, so the Worker knows if it may take payments.
+			scopes: scopes ?? prev.scopes,
 		}),
 	);
 }
@@ -570,6 +695,10 @@ async function square(env: Env, method: string, path: string, body?: Json): Prom
 		const err = data.errors?.[0];
 		if (path === '/v2/bookings' && (res.status === 400 || res.status === 409) && /availab|conflict|booked/i.test(err?.detail ?? '')) {
 			throw new HttpError(409, 'Sorry, that time was just taken. Please pick another.');
+		}
+		if (path === '/v2/payments' && (res.status === 400 || res.status === 402)) {
+			console.warn('Card refused:', err?.code);
+			throw new HttpError(402, `${CARD_ERRORS[err?.code] ?? 'The card could not be charged.'} Nothing was booked or charged.`);
 		}
 		if (err?.field === 'phone' || /phone/i.test(err?.detail ?? '')) throw new HttpError(400, 'Please check your phone number.');
 		throw new SquareError(res.status, `Square ${res.status} on ${path}: ${err?.code ?? ''} ${err?.detail ?? ''}`);

@@ -16,6 +16,9 @@ let calls: { method: string; path: string; body: any; auth: string | null }[];
 let slots: string[];
 let customers: { id: string; phone: string }[];
 let rejectModifiers = false;
+let cardError: string | null = null;
+let failBooking = false;
+let failCapture = false;
 
 const env = (): Env => ({
 	TOKENS: kv,
@@ -43,6 +46,9 @@ beforeEach(() => {
 	kv.m.set('oauth', JSON.stringify({ access_token: 'AT', refresh_token: 'RT', expires_at: new Date(Date.now() + 20 * 86400_000).toISOString() }));
 	calls = [];
 	rejectModifiers = false;
+	cardError = null;
+	failBooking = false;
+	failCapture = false;
 	slots = [inDays(3, 15), inDays(3, 19), inDays(4, 15)];
 	customers = [{ id: 'C1', phone: '+15555550100' }];
 	globalThis.fetch = (async (input: string, init: any = {}) => {
@@ -50,6 +56,12 @@ beforeEach(() => {
 		const body = init.body ? JSON.parse(init.body) : undefined;
 		calls.push({ method: init.method ?? 'GET', path: url.pathname, body, auth: init.headers?.Authorization ?? null });
 		const ok = (d: any) => new Response(JSON.stringify(d), { status: 200 });
+		const pay = url.pathname.match(/^\/v2\/payments\/(\w+)\/(complete|cancel)$/);
+		if (pay) {
+			if (pay[2] === 'complete' && failCapture) return new Response(JSON.stringify({ errors: [{ code: 'BAD_REQUEST', detail: 'expired' }] }), { status: 400 });
+			return ok({ payment: { id: pay[1], status: pay[2] === 'complete' ? 'COMPLETED' : 'CANCELED', receipt_url: 'https://squareup.com/receipt/preview/P1' } });
+		}
+		if (/^\/v2\/bookings\/\w+\/cancel$/.test(url.pathname)) return ok({ booking: { id: 'B1', status: 'CANCELLED_BY_SELLER' } });
 		switch (url.pathname) {
 			case '/v2/catalog/object/ITEM':
 				return ok({
@@ -88,12 +100,16 @@ beforeEach(() => {
 			case '/v2/customers':
 				customers.push({ id: 'C2', phone: body.phone_number });
 				return ok({ customer: { id: 'C2' } });
+			case '/v2/payments':
+				if (cardError) return new Response(JSON.stringify({ errors: [{ category: 'PAYMENT_METHOD_ERROR', code: cardError }] }), { status: 402 });
+				return ok({ payment: { id: 'P1', status: 'APPROVED' } });
 			case '/v2/bookings':
+				if (failBooking) return new Response(JSON.stringify({ errors: [{ code: 'INTERNAL_SERVER_ERROR', detail: 'boom' }] }), { status: 500 });
 				if (rejectModifiers && body.booking.appointment_segments[0].modifier_ids) {
 					return new Response(JSON.stringify({ errors: [{ code: 'BAD_REQUEST', detail: 'Unknown field modifier_ids' }] }), { status: 400 });
 				}
 				slots = slots.filter((x) => x !== body.booking.start_at);
-				return ok({ booking: { id: 'B1' } });
+				return ok({ booking: { id: 'B1', version: 0 } });
 			case '/v2/locations/LOC':
 				return ok({
 					location: {
@@ -273,6 +289,8 @@ test('oauth start redirects with limited scopes, callback stores tokens', async 
 	const cb = await call(`/oauth/callback?code=abc&state=${loc.searchParams.get('state')}`);
 	assert.equal(cb.status, 200);
 	assert.equal(JSON.parse(kv.m.get('oauth')!).access_token, 'AT2');
+	assert.ok(scope.includes('PAYMENTS_WRITE'));
+	assert.ok(JSON.parse(kv.m.get('oauth')!).scopes.includes('PAYMENTS_WRITE'));
 	const bad = await call('/oauth/callback?code=abc&state=forged');
 	assert.equal(bad.status, 400);
 });
@@ -298,4 +316,88 @@ test('helpers', () => {
 	assert.equal(zonedTimeToUtc(2026, 12, 1, 'America/New_York').toISOString(), '2026-12-01T05:00:00.000Z');
 	assert.equal(zonedTimeToUtc(2026, 7, 1, 'America/New_York').toISOString(), '2026-07-01T04:00:00.000Z');
 	assert.equal(localDate(new Date('2026-12-02T03:00:00Z'), 'America/New_York'), '2026-12-01');
+});
+
+// --- Prepayment (PREPAYMENT = "full") ---------------------------------------
+
+const prepayEnv = (): Env => ({ ...env(), PREPAYMENT: 'full' });
+const callPrepaid = (path: string, init?: RequestInit) =>
+	worker.fetch(new Request(`https://w.test${path}`, { headers: { Origin: 'https://softmarmot.github.io', 'Content-Type': 'application/json' }, ...init }), prepayEnv());
+const connectWithPayments = () => {
+	const tok = JSON.parse(kv.m.get('oauth')!);
+	kv.m.set('oauth', JSON.stringify({ ...tok, scopes: ['APPOINTMENTS_WRITE', 'PAYMENTS_WRITE'] }));
+};
+const paths = () => calls.map((c) => c.path).filter((p) => /payments|^\/v2\/bookings(\/|$)/.test(p) && !p.includes("availability"));
+
+test('service says payment is required and whether Square can take it', async () => {
+	let d = await (await callPrepaid('/api/service')).json();
+	assert.deepEqual(d.payment, { required: true, appId: 'app', locationId: 'LOC', ready: false });
+	connectWithPayments();
+	d = await (await callPrepaid('/api/service')).json();
+	assert.equal(d.payment.ready, true);
+	d = await (await call('/api/service')).json();
+	assert.deepEqual(d.payment, { required: false });
+});
+
+test('prepaid booking authorizes, books, then captures the full total', async () => {
+	connectWithPayments();
+	const res = await callPrepaid('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ sourceId: 'cnon:ok' })) });
+	const d = await res.json();
+	assert.equal(res.status, 200, JSON.stringify(d));
+	assert.equal(d.paid, true);
+	assert.equal(d.receiptUrl, 'https://squareup.com/receipt/preview/P1');
+	assert.deepEqual(paths(), ['/v2/payments', '/v2/bookings', '/v2/payments/P1/complete']);
+	const auth = calls.find((c) => c.path === '/v2/payments')!.body;
+	assert.equal(auth.source_id, 'cnon:ok');
+	assert.equal(auth.autocomplete, false);
+	assert.deepEqual(auth.amount_money, { amount: 41000, currency: 'USD' });
+	assert.equal(auth.customer_id, 'C1');
+	assert.equal(auth.location_id, 'LOC');
+	assert.match(calls.find((c) => c.path === '/v2/bookings')!.body.booking.customer_note, /Paid online when booking: \$410/);
+});
+
+test('prepaid booking needs a card token', async () => {
+	connectWithPayments();
+	const res = await callPrepaid('/api/book', { method: 'POST', body: JSON.stringify(bookBody()) });
+	assert.equal(res.status, 400);
+	assert.deepEqual(paths(), []);
+});
+
+test('prepaid booking is refused until Square is reconnected with payments', async () => {
+	const res = await callPrepaid('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ sourceId: 'cnon:ok' })) });
+	assert.equal(res.status, 503);
+	assert.deepEqual(paths(), []);
+});
+
+test('declined card books nothing', async () => {
+	connectWithPayments();
+	cardError = 'INSUFFICIENT_FUNDS';
+	const res = await callPrepaid('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ sourceId: 'cnon:bad' })) });
+	assert.equal(res.status, 402);
+	assert.match((await res.json()).error, /insufficient funds/);
+	assert.deepEqual(paths(), ['/v2/payments']);
+});
+
+test('if the booking fails, the card hold is voided', async () => {
+	connectWithPayments();
+	failBooking = true;
+	const res = await callPrepaid('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ sourceId: 'cnon:ok', extraGuests: 0, jacuzzi: false })) });
+	assert.equal(res.status, 500);
+	assert.deepEqual(paths(), ['/v2/payments', '/v2/bookings', '/v2/payments/P1/cancel']);
+});
+
+test('if capturing fails, the booking is cancelled and the hold voided', async () => {
+	connectWithPayments();
+	failCapture = true;
+	const res = await callPrepaid('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ sourceId: 'cnon:ok' })) });
+	assert.equal(res.status, 402);
+	assert.deepEqual(paths(), ['/v2/payments', '/v2/bookings', '/v2/payments/P1/complete', '/v2/bookings/B1/cancel', '/v2/payments/P1/cancel']);
+});
+
+test('refreshing the token keeps the stored scopes', async () => {
+	connectWithPayments();
+	const tok = JSON.parse(kv.m.get('oauth')!);
+	kv.m.set('oauth', JSON.stringify({ ...tok, expires_at: new Date(Date.now() + 86400_000).toISOString() }));
+	await call('/api/service');
+	assert.ok(JSON.parse(kv.m.get('oauth')!).scopes.includes('PAYMENTS_WRITE'));
 });

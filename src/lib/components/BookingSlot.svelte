@@ -66,7 +66,7 @@
 						<li>Leave your name and phone, and you're booked</li>
 					</ol>
 					<a class="btn booking__cta" href={booking.bookingUrl} target="_blank" rel="noopener">Book a session</a>
-					<p class="booking__note">Opens our booking page, powered by Square, in a new tab. Pay at the visit.</p>
+					<p class="booking__note">Opens our booking page, powered by Square, in a new tab. Paid in full when you book.</p>
 				</div>
 			{:else}
 				<div class="booking__ph">

@@ -29,7 +29,7 @@ export function buildSessions(p: Pricing = pricing) {
       extra: longer,
       guests: `1–${p.includedGuests} guests included`,
       blurb: 'The whole room is yours: a hot electric sauna, an ice-cold bucket shower and a quiet place to rest between rounds.',
-      includes: ['Electric sauna, 170–195°F', 'Shock bucket (bucket shower)', 'Water and herbal tea', 'Pay at the visit'],
+      includes: ['Electric sauna, 170–195°F', 'Shock bucket (bucket shower)', 'Water and herbal tea', 'Paid in full when you book'],
       featured: false,
     },
     {
@@ -39,7 +39,7 @@ export function buildSessions(p: Pricing = pricing) {
       extra: `Hot jacuzzi +$${p.jacuzzi} on any length`,
       guests: `1–${p.includedGuests} guests included`,
       blurb: 'Everything in the private session, plus the hot jacuzzi heated and waiting for your group.',
-      includes: ['Everything in Private Sauna', 'Hot jacuzzi, 102°F', 'Ready when you arrive', 'Pay at the visit'],
+      includes: ['Everything in Private Sauna', 'Hot jacuzzi, 102°F', 'Ready when you arrive', 'Paid in full when you book'],
       featured: true,
     },
     {
@@ -49,7 +49,7 @@ export function buildSessions(p: Pricing = pricing) {
       extra: `Guest ${p.includedGuests + 1} to ${p.maxGuests}, on top of the booking price`,
       guests: `${p.includedGuests + 1}–${p.maxGuests} guests`,
       blurb: `The price covers up to ${p.includedGuests} people. Bringing more friends? Add them when you book.`,
-      includes: [`+$${p.extraGuest} for each guest over ${p.includedGuests}`, `Same price for any length`, `Up to ${p.maxGuests} people in total`, 'Pay at the visit'],
+      includes: [`+$${p.extraGuest} for each guest over ${p.includedGuests}`, `Same price for any length`, `Up to ${p.maxGuests} people in total`, 'Paid in full when you book'],
       featured: false,
     },
   ];
@@ -81,11 +81,11 @@ export const faqs = [
   { q: 'Is the sauna private?', get a() { return `Yes. Every booking is the whole room, just for your group: ${guestsLine(pricing)}.`; } },
   { q: 'How hot is the sauna?', a: 'Usually between 170°F and 195°F. The electric heater has a basket of stones, so you can pour water for steam and make each round as gentle or as strong as you like.' },
   { q: 'What is a shock bucket?', a: 'A bucket of ice-cold water above your head that you tip over yourself with a pull of the rope. It is the fastest way to cool down between sauna rounds.' },
-  { q: 'How long can I book?', get a() { return `${pricing.lengths.map((l) => `${l.hours} hours $${l.price}`).join(', ')}. The whole booked time is yours: we clean the room after you leave. The price covers up to ${pricing.includedGuests} guests; each extra guest is $${pricing.extraGuest}, up to ${pricing.maxGuests} in total. The hot jacuzzi is $${pricing.jacuzzi} more. You pay at the visit.`; } },
+  { q: 'How long can I book?', get a() { return `${pricing.lengths.map((l) => `${l.hours} hours $${l.price}`).join(', ')}. The whole booked time is yours: we clean the room after you leave. The price covers up to ${pricing.includedGuests} guests; each extra guest is $${pricing.extraGuest}, up to ${pricing.maxGuests} in total. The hot jacuzzi is $${pricing.jacuzzi} more. You pay the full total by card when you book.`; } },
   { q: 'Can we order food?', a: 'Yes. Our home-cooked dishes and festive platters are made to order. Call us at least a day ahead and they will be ready when you arrive.' },
   { q: 'Is swimwear required?', a: 'It is up to your group: every booking is private.' },
   { q: 'Can I come if I am pregnant or have a health condition?', a: 'Please check with your doctor before booking. Heat and cold exposure are not suitable for everyone.' },
-  { q: 'What is your cancellation policy?', get a() { return `Please cancel or move your booking at least 24 hours before your visit: call ${site.phone}. Nothing is charged online; you pay at the visit.`; } },
+  { q: 'What is your cancellation policy?', get a() { return `Please cancel or move your booking at least 24 hours before your visit: call ${site.phone}. The full total is paid by card when you book.`; } },
   { q: 'Is there parking?', a: 'Yes, free parking is on site, right next to the sauna.' },
   { q: 'Can children come?', a: 'Children aged 12 and over are welcome with an adult.' },
 ];

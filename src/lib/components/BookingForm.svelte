@@ -2,7 +2,10 @@
 	Our own booking form. Talks to the booking server in worker/ (booking.apiUrl), which
 	talks to Square. Steps: length + add-ons + date + time, then contact details, then done.
 	Add-ons can't be attached to a Square booking through the API, so the server writes
-	them into the booking's note and the guest pays for them at the visit.
+	them into the booking's note.
+	Prepayment: when the server says payment is required, the details step shows Square's
+	card field (Web Payments SDK). The card becomes a one-time token here; the server holds
+	the total on the card, books, and only then charges it.
 -->
 <script lang="ts">
 	import { booking, site } from '#lib';
@@ -14,6 +17,7 @@
 		maxExtraGuests: number;
 		extraGuestCents: number;
 		jacuzziCents: number;
+		payment: { required: boolean; appId?: string; locationId?: string; ready?: boolean };
 		variations: Variation[];
 	};
 
@@ -41,6 +45,10 @@
 	let website = $state(''); // honeypot
 	let submitting = $state(false);
 	let submitError = $state('');
+	let receiptUrl = $state('');
+	let cardReady = $state(false);
+	let cardError = $state('');
+	let card: any = null;
 
 	const tz = $derived(service?.timezone ?? 'America/New_York');
 	const variation = $derived(service?.variations.find((v) => v.id === variationId));
@@ -49,6 +57,8 @@
 			extraGuests * (service?.extraGuestCents ?? 0) +
 			(jacuzzi ? (service?.jacuzziCents ?? 0) : 0),
 	);
+	const payNow = $derived(!!service?.payment?.required);
+	const payWhen = $derived(payNow ? 'paid now by card' : 'paid at the visit');
 	const today = $derived(localDate(new Date(), tz));
 	const thisMonth = $derived(today.slice(0, 7));
 
@@ -57,6 +67,7 @@
 			.then(async (r) => {
 				const d = await r.json();
 				if (!r.ok) throw new Error(d.error);
+				if (d.payment?.required && !d.payment.ready) throw new Error('Online booking is being updated right now.');
 				service = d;
 				variationId = d.variations[0]?.id ?? '';
 				month = localDate(new Date(), d.timezone).slice(0, 7);
@@ -127,15 +138,82 @@
 		startAt = '';
 	}
 
+	// Square's Web Payments SDK, loaded only when prepayment is on.
+	const SQUARE_JS = 'https://web.squarecdn.com/v1/square.js';
+	let sdk: Promise<any> | null = null;
+	function loadSquare(): Promise<any> {
+		return (sdk ??= new Promise((resolve, reject) => {
+			if ((window as any).Square) return resolve((window as any).Square);
+			const s = document.createElement('script');
+			s.src = SQUARE_JS;
+			s.onload = () => resolve((window as any).Square);
+			s.onerror = () => { sdk = null; reject(new Error('Could not load the card form.')); };
+			document.head.append(s);
+		}));
+	}
+
+	/** Mounts Square's card field into the element; removed again when the step changes. */
+	function squareCard(node: HTMLElement) {
+		let gone = false;
+		cardReady = false;
+		cardError = '';
+		(async () => {
+			const Square = await loadSquare();
+			const payments = Square.payments(service!.payment.appId, service!.payment.locationId);
+			const c = await payments.card({
+				style: {
+					input: { color: '#1f2a24', fontSize: '16px' },
+					'.input-container': { borderColor: '#d9d2c3', borderRadius: '6px' },
+					'.input-container.is-focus': { borderColor: '#1f3a2c' },
+					'.message-text': { color: '#6b6b6b' },
+				},
+			});
+			if (gone) return c.destroy();
+			await c.attach(node);
+			card = c;
+			cardReady = true;
+		})().catch((e) => (cardError = e?.message || 'Could not load the card form. Please call us to book.'));
+		return {
+			destroy() {
+				gone = true;
+				card?.destroy();
+				card = null;
+				cardReady = false;
+			},
+		};
+	}
+
+	/** Card -> one-time token. Square may show the bank's check (3-D Secure) here. */
+	async function cardToken(): Promise<string | null> {
+		if (!card) throw new Error('The card form is still loading.');
+		const result = await card.tokenize({
+			amount: (totalCents / 100).toFixed(2),
+			currencyCode: 'USD',
+			intent: 'CHARGE',
+			customerInitiated: true,
+			sellerKeyedIn: false,
+			billingContact: { givenName, familyName, email: email || undefined, phone },
+		});
+		if (result.status === 'OK') return result.token;
+		submitError = result.errors?.[0]?.message || 'Please check your card details.';
+		return null;
+	}
+
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
 		submitting = true;
 		submitError = '';
 		try {
+			let sourceId: string | undefined;
+			if (payNow) {
+				const t = await cardToken().catch((err) => ((submitError = err?.message || 'Please check your card details.'), null));
+				if (!t) return;
+				sourceId = t;
+			}
 			const r = await fetch(`${api}/api/book`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ variationId, startAt, extraGuests, jacuzzi, givenName, familyName, phone, email, note, website }),
+				body: JSON.stringify({ variationId, startAt, extraGuests, jacuzzi, givenName, familyName, phone, email, note, website, sourceId }),
 			});
 			const d = await r.json();
 			if (!r.ok) {
@@ -150,6 +228,7 @@
 				}
 				return;
 			}
+			receiptUrl = d.receiptUrl ?? '';
 			step = 'done';
 		} catch {
 			submitError = 'Could not reach the booking system. Please try again or call us.';
@@ -185,7 +264,11 @@
 			<p class="bf__when">{dateLabel(startAt)} at {timeLabel(startAt)}</p>
 			<p>
 				{variation?.name}, {guestsLabel(extraGuests)}{jacuzzi ? ', hot jacuzzi' : ''}.
-				Total <strong>{money(totalCents)}</strong>, paid at the visit.
+				{#if payNow}
+					Paid <strong>{money(totalCents)}</strong> by card{#if receiptUrl}: <a href={receiptUrl} target="_blank" rel="noopener">see your receipt</a>{/if}.
+				{:else}
+					Total <strong>{money(totalCents)}</strong>, paid at the visit.
+				{/if}
 			</p>
 			<p>Square will send a confirmation{email ? ' by email' : ''} and a reminder by text. Need to change it? Call <a href={site.phoneHref}>{site.phone}</a>.</p>
 			<button type="button" class="btn btn--ghost" onclick={reset}>Book another session</button>
@@ -261,7 +344,7 @@
 
 		{#if submitError}<p class="bf__error" role="alert">{submitError}</p>{/if}
 		<div class="bf__foot">
-			<p class="bf__total">Total <strong>{money(totalCents)}</strong> <small>paid at the visit</small></p>
+			<p class="bf__total">Total <strong>{money(totalCents)}</strong> <small>{payWhen}</small></p>
 			<button type="button" class="btn" disabled={!startAt} onclick={() => { submitError = ''; step = 'details'; }}>Continue</button>
 		</div>
 	{:else}
@@ -280,11 +363,20 @@
 				<label class="bf__field"><span>Email <small>(optional)</small></span><input type="email" autocomplete="email" bind:value={email} /></label>
 			</div>
 			<label class="bf__field"><span>Anything we should know? <small>(optional)</small></span><textarea rows="2" maxlength="500" bind:value={note}></textarea></label>
+			{#if payNow}
+				<div class="bf__field bf__pay">
+					<span>Card <small>(the full total is charged when you book)</small></span>
+					<div class="bf__card" use:squareCard></div>
+					{#if cardError}<p class="bf__error">{cardError}</p>{/if}
+				</div>
+			{/if}
 			<label class="bf__hp" aria-hidden="true">Website <input tabindex="-1" autocomplete="off" bind:value={website} /></label>
 			{#if submitError}<p class="bf__error" role="alert">{submitError}</p>{/if}
 			<div class="bf__foot">
-				<p class="bf__total">Total <strong>{money(totalCents)}</strong> <small>paid at the visit</small></p>
-				<button class="btn" disabled={submitting}>{submitting ? 'Booking…' : 'Book'}</button>
+				<p class="bf__total">Total <strong>{money(totalCents)}</strong> <small>{payWhen}</small></p>
+				<button class="btn" disabled={submitting || (payNow && !cardReady)}>
+					{submitting ? (payNow ? 'Paying…' : 'Booking…') : payNow ? `Pay ${money(totalCents)} and book` : 'Book'}
+				</button>
 			</div>
 			<p class="bf__fine">Please cancel or move your booking at least 24 hours before: call {site.phone}.</p>
 		</form>
@@ -343,6 +435,8 @@
 	.bf__foot .btn:disabled { opacity: 0.45; cursor: default; }
 	.bf__error { color: #9b2c1f !important; font-size: 0.95rem; }
 	.bf__summary { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; color: var(--green) !important; }
+	.bf__pay { margin-bottom: 14px; }
+	.bf__card { min-height: 90px; }
 	.bf__fine { font-size: 0.85rem; color: var(--muted) !important; margin: 12px 0 0; }
 	.bf__hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 	.bf__done .bf__when { font-size: 1.25rem; color: var(--green) !important; }

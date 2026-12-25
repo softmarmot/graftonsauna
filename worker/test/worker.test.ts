@@ -331,12 +331,12 @@ const paths = () => calls.map((c) => c.path).filter((p) => /payments|^\/v2\/book
 
 test('service says payment is required and whether Square can take it', async () => {
 	let d = await (await callPrepaid('/api/service')).json();
-	assert.deepEqual(d.payment, { required: true, appId: 'app', locationId: 'LOC', ready: false });
+	assert.deepEqual(d.payment, { mode: 'full', appId: 'app', locationId: 'LOC', ready: false });
 	connectWithPayments();
 	d = await (await callPrepaid('/api/service')).json();
 	assert.equal(d.payment.ready, true);
 	d = await (await call('/api/service')).json();
-	assert.deepEqual(d.payment, { required: false });
+	assert.deepEqual(d.payment, { mode: 'none' });
 });
 
 test('prepaid booking authorizes, books, then captures the full total', async () => {
@@ -400,4 +400,42 @@ test('refreshing the token keeps the stored scopes', async () => {
 	kv.m.set('oauth', JSON.stringify({ ...tok, expires_at: new Date(Date.now() + 86400_000).toISOString() }));
 	await call('/api/service');
 	assert.ok(JSON.parse(kv.m.get('oauth')!).scopes.includes('PAYMENTS_WRITE'));
+});
+
+// --- PREPAYMENT = "choice": pay now (default) or at the sauna ----------------
+
+const callChoice = (path: string, init?: RequestInit) =>
+	worker.fetch(new Request(`https://w.test${path}`, { headers: { Origin: 'https://softmarmot.github.io', 'Content-Type': 'application/json' }, ...init }), { ...env(), PREPAYMENT: 'choice' });
+
+test('choice: paying now charges the card', async () => {
+	connectWithPayments();
+	const res = await callChoice('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ sourceId: 'cnon:ok' })) });
+	assert.equal(res.status, 200);
+	assert.equal((await res.json()).paid, true);
+	assert.deepEqual(paths(), ['/v2/payments', '/v2/bookings', '/v2/payments/P1/complete']);
+});
+
+test('choice: pay at the sauna books with no charge and says so in the note', async () => {
+	connectWithPayments();
+	const res = await callChoice('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ payAtVisit: true })) });
+	assert.equal(res.status, 200);
+	assert.equal((await res.json()).paid, false);
+	assert.deepEqual(paths(), ['/v2/bookings']);
+	assert.match(calls.find((c) => c.path === '/v2/bookings')!.body.booking.customer_note, /NOT PAID\. Total to pay at the visit: \$410/);
+});
+
+test('choice: paying now without a card is refused', async () => {
+	connectWithPayments();
+	const res = await callChoice('/api/book', { method: 'POST', body: JSON.stringify(bookBody()) });
+	assert.equal(res.status, 400);
+	assert.deepEqual(paths(), []);
+});
+
+test('choice: before Square is reconnected, everyone pays at the visit', async () => {
+	const d = await (await callChoice('/api/service')).json();
+	assert.equal(d.payment.mode, 'choice');
+	assert.equal(d.payment.ready, false);
+	const res = await callChoice('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ payAtVisit: true })) });
+	assert.equal(res.status, 200);
+	assert.deepEqual(paths(), ['/v2/bookings']);
 });

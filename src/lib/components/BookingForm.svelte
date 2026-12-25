@@ -17,7 +17,7 @@
 		maxExtraGuests: number;
 		extraGuestCents: number;
 		jacuzziCents: number;
-		payment: { required: boolean; appId?: string; locationId?: string; ready?: boolean };
+		payment: { mode: 'full' | 'choice' | 'none'; appId?: string; locationId?: string; ready?: boolean };
 		variations: Variation[];
 	};
 
@@ -49,6 +49,7 @@
 	let cardReady = $state(false);
 	let cardError = $state('');
 	let card: any = null;
+	let payLater = $state(false); // "Pay at the sauna", when the guest may choose
 
 	const tz = $derived(service?.timezone ?? 'America/New_York');
 	const variation = $derived(service?.variations.find((v) => v.id === variationId));
@@ -57,8 +58,11 @@
 			extraGuests * (service?.extraGuestCents ?? 0) +
 			(jacuzzi ? (service?.jacuzziCents ?? 0) : 0),
 	);
-	const payNow = $derived(!!service?.payment?.required);
-	const payWhen = $derived(payNow ? 'paid now by card' : 'paid at the visit');
+	// Card payments work only once Square is connected with the payments permission.
+	const canPay = $derived(!!service && service.payment.mode !== 'none' && !!service.payment.ready);
+	const canChoose = $derived(canPay && service?.payment.mode === 'choice');
+	const payNow = $derived(canPay && !(canChoose && payLater));
+	const payWhen = $derived(canChoose && step === 'pick' ? 'pay now or at the sauna' : payNow ? 'paid now by card' : 'to pay at the sauna');
 	const today = $derived(localDate(new Date(), tz));
 	const thisMonth = $derived(today.slice(0, 7));
 
@@ -67,7 +71,7 @@
 			.then(async (r) => {
 				const d = await r.json();
 				if (!r.ok) throw new Error(d.error);
-				if (d.payment?.required && !d.payment.ready) throw new Error('Online booking is being updated right now.');
+				if (d.payment?.mode === 'full' && !d.payment.ready) throw new Error('Online booking is being updated right now.');
 				service = d;
 				variationId = d.variations[0]?.id ?? '';
 				month = localDate(new Date(), d.timezone).slice(0, 7);
@@ -210,7 +214,7 @@
 			const r = await fetch(`${api}/api/book`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ variationId, startAt, extraGuests, jacuzzi, givenName, familyName, phone, email, note, website, sourceId }),
+				body: JSON.stringify({ variationId, startAt, extraGuests, jacuzzi, givenName, familyName, phone, email, note, website, sourceId, payAtVisit: !payNow }),
 			});
 			const d = await r.json();
 			if (!r.ok) {
@@ -239,6 +243,7 @@
 		startAt = '';
 		date = '';
 		note = '';
+		payLater = false;
 		const m = month;
 		month = '';
 		queueMicrotask(() => (month = m));
@@ -264,7 +269,7 @@
 				{#if payNow}
 					Paid <strong>{money(totalCents)}</strong> by card{#if receiptUrl}: <a href={receiptUrl} target="_blank" rel="noopener">see your receipt</a>{/if}.
 				{:else}
-					Total <strong>{money(totalCents)}</strong>, paid at the visit.
+					Total <strong>{money(totalCents)}</strong>, to pay at the sauna.
 				{/if}
 			</p>
 			<p>Square will send a confirmation{email ? ' by email' : ''} and a reminder by text. Need to change it? Call <a href={site.phoneHref}>{site.phone}</a>.</p>
@@ -360,6 +365,13 @@
 				<label class="bf__field"><span>Email <small>(optional)</small></span><input type="email" autocomplete="email" bind:value={email} /></label>
 			</div>
 			<label class="bf__field"><span>Anything we should know? <small>(optional)</small></span><textarea rows="2" maxlength="500" bind:value={note}></textarea></label>
+			{#if canChoose}
+				<fieldset class="bf__group bf__payopts">
+					<legend>Payment</legend>
+					<label class="bf__check"><input type="radio" name="pay" value={false} bind:group={payLater} /><span>Pay now by card</span></label>
+					<label class="bf__check"><input type="radio" name="pay" value={true} bind:group={payLater} /><span>Pay at the sauna</span></label>
+				</fieldset>
+			{/if}
 			{#if payNow}
 				<div class="bf__field bf__pay">
 					<span>Card <small>(the full total is charged when you book)</small></span>
@@ -433,6 +445,9 @@
 	.bf__error { color: #9b2c1f !important; font-size: 0.95rem; }
 	.bf__summary { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; color: var(--green) !important; }
 	.bf__pay { margin-bottom: 14px; }
+	.bf__payopts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+	.bf__payopts legend { grid-column: 1 / -1; }
+	@media (max-width: 600px) { .bf__payopts { grid-template-columns: 1fr; } }
 	.bf__card { min-height: 90px; }
 	.bf__fine { font-size: 0.85rem; color: var(--muted) !important; margin: 12px 0 0; }
 	.bf__hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

@@ -49,6 +49,12 @@
 	let cardReady = $state(false);
 	let cardError = $state('');
 	let card: any = null;
+	// Digital wallets, shown above the card field when the guest's browser supports them.
+	let googlePay: any = null;
+	let applePay: any = null;
+	let hasGooglePay = $state(false);
+	let hasApplePay = $state(false);
+	let formEl = $state<HTMLFormElement | null>(null);
 	let payLater = $state(false); // "Pay at the sauna", when the guest may choose
 
 	const tz = $derived(service?.timezone ?? 'America/New_York');
@@ -62,7 +68,7 @@
 	const canPay = $derived(!!service && service.payment.mode !== 'none' && !!service.payment.ready);
 	const canChoose = $derived(canPay && service?.payment.mode === 'choice');
 	const payNow = $derived(canPay && !(canChoose && payLater));
-	const payWhen = $derived(canChoose && step === 'pick' ? 'pay now or at the sauna' : payNow ? 'paid now by card' : 'to pay at the sauna');
+	const payWhen = $derived(canChoose && step === 'pick' ? 'pay now or at the sauna' : payNow ? 'paid now online' : 'to pay at the sauna');
 	const today = $derived(localDate(new Date(), tz));
 	const thisMonth = $derived(today.slice(0, 7));
 
@@ -153,14 +159,48 @@
 		}));
 	}
 
-	/** Mounts Square's card field into the element; removed again when the step changes. */
-	function squareCard(node: HTMLElement) {
+	/**
+	 * Mounts Square's payment methods into the element: Apple Pay and Google Pay buttons when
+	 * the browser offers them, then the card field. Removed again when the step changes.
+	 * Apple Pay only shows in Safari on an Apple device, and only once graftonsauna.com is
+	 * registered for Apple Pay in the Square Developer Console.
+	 */
+	function squarePay(node: HTMLElement) {
 		let gone = false;
 		cardReady = false;
 		cardError = '';
 		(async () => {
 			const Square = await loadSquare();
 			const payments = Square.payments(service!.payment.appId, service!.payment.locationId);
+			// The total can't change on this step: the guest goes back to the calendar to change it.
+			const request = () =>
+				payments.paymentRequest({
+					countryCode: 'US',
+					currencyCode: 'USD',
+					total: { amount: (totalCents / 100).toFixed(2), label: site.name },
+				});
+			// Wallets are optional: if one isn't available, the others still load.
+			try {
+				const gp = await payments.googlePay(request());
+				if (gone) gp.destroy();
+				else {
+					await gp.attach(node.querySelector('.bf__gpay'), { buttonColor: 'black', buttonSizeMode: 'fill', buttonType: 'pay' });
+					googlePay = gp;
+					hasGooglePay = true;
+				}
+			} catch (e) {
+				console.info('Google Pay not available', e);
+			}
+			try {
+				const ap = await payments.applePay(request());
+				if (gone) ap.destroy?.();
+				else {
+					applePay = ap;
+					hasApplePay = true;
+				}
+			} catch (e) {
+				console.info('Apple Pay not available', e);
+			}
 			const c = await payments.card({
 				style: {
 					input: { color: '#1f2a24', fontSize: '16px' },
@@ -170,7 +210,7 @@
 				},
 			});
 			if (gone) return c.destroy();
-			await c.attach(node);
+			await c.attach(node.querySelector('.bf__card'));
 			card = c;
 			cardReady = true;
 		})().catch((e) => (cardError = e?.message || 'Could not load the card form. Please call us to book.'));
@@ -178,8 +218,10 @@
 			destroy() {
 				gone = true;
 				card?.destroy();
-				card = null;
-				cardReady = false;
+				googlePay?.destroy();
+				applePay?.destroy?.();
+				card = googlePay = applePay = null;
+				cardReady = hasGooglePay = hasApplePay = false;
 			},
 		};
 	}
@@ -204,13 +246,40 @@
 		e.preventDefault();
 		submitting = true;
 		submitError = '';
+		let sourceId: string | undefined;
+		if (payNow) {
+			const t = await cardToken().catch((err) => ((submitError = err?.message || 'Please check your card details.'), null));
+			if (!t) return void (submitting = false);
+			sourceId = t;
+		}
+		await book(sourceId);
+	}
+
+	/**
+	 * Apple Pay / Google Pay button. Apple requires tokenize() to start straight from the
+	 * click, with nothing awaited before it, so the name and phone are checked synchronously.
+	 */
+	function walletPay(method: any) {
+		submitError = '';
+		if (!method || submitting || !formEl?.reportValidity()) return;
+		submitting = true;
+		const pending = method.tokenize();
+		pending
+			.then((result: any) => {
+				if (result.status === 'OK') return book(result.token);
+				// The guest closed the wallet sheet: not an error worth shouting about.
+				if (result.status !== 'Cancel') submitError = result.errors?.[0]?.message || 'The payment did not go through. Please try again or use a card.';
+				submitting = false;
+			})
+			.catch((err: any) => {
+				submitError = err?.message || 'The payment did not go through. Please try again or use a card.';
+				submitting = false;
+			});
+	}
+
+	async function book(sourceId?: string) {
+		submitting = true;
 		try {
-			let sourceId: string | undefined;
-			if (payNow) {
-				const t = await cardToken().catch((err) => ((submitError = err?.message || 'Please check your card details.'), null));
-				if (!t) return;
-				sourceId = t;
-			}
 			const r = await fetch(`${api}/api/book`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
@@ -355,7 +424,7 @@
 			<button type="button" class="btn" disabled={!startAt} onclick={() => { submitError = ''; step = 'details'; }}>Continue</button>
 		</div>
 	{:else}
-		<form class="bf__details" onsubmit={submit}>
+		<form class="bf__details" onsubmit={submit} bind:this={formEl}>
 			<button type="button" class="bf__link bf__back" onclick={() => (step = 'pick')}>‹ Change time</button>
 			<p class="bf__summary">
 				<strong>{dateLabel(startAt)}, {timeLabel(startAt)}</strong><br />
@@ -373,14 +442,27 @@
 			{#if canChoose}
 				<fieldset class="bf__group bf__payopts">
 					<legend>Payment</legend>
-					<label class="bf__check"><input type="radio" name="pay" value={false} bind:group={payLater} /><span>Pay now by card</span></label>
+					<label class="bf__check"><input type="radio" name="pay" value={false} bind:group={payLater} /><span>Pay now online</span></label>
 					<label class="bf__check"><input type="radio" name="pay" value={true} bind:group={payLater} /><span>Pay at the sauna</span></label>
 				</fieldset>
 			{/if}
 			{#if payNow}
-				<div class="bf__field bf__pay">
-					<span>Card <small>(the full total is charged when you book)</small></span>
-					<div class="bf__card" use:squareCard></div>
+				<div class="bf__field bf__pay" use:squarePay>
+					<span>Pay {money(totalCents)} <small>(the full total is charged when you book)</small></span>
+					<div class="bf__wallets" class:bf__wallets--on={hasApplePay || hasGooglePay}>
+						<button
+							type="button"
+							class="bf__apay"
+							hidden={!hasApplePay}
+							aria-label="Pay with Apple Pay"
+							disabled={submitting}
+							onclick={() => walletPay(applePay)}
+						></button>
+						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Google's own button inside handles keys) -->
+						<div class="bf__gpay" hidden={!hasGooglePay} onclick={() => walletPay(googlePay)}></div>
+					</div>
+					{#if hasApplePay || hasGooglePay}<p class="bf__or"><span>or pay with card</span></p>{/if}
+					<div class="bf__card"></div>
 					{#if cardError}<p class="bf__error">{cardError}</p>{/if}
 				</div>
 			{/if}
@@ -454,6 +536,16 @@
 	.bf__payopts legend { grid-column: 1 / -1; }
 	@media (max-width: 600px) { .bf__payopts { grid-template-columns: 1fr; } }
 	.bf__card { min-height: 90px; }
+	.bf__wallets { display: none; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 4px; }
+	.bf__wallets--on { display: grid; }
+	.bf__wallets [hidden] { display: none; }
+	.bf__gpay { min-height: 48px; }
+	.bf__apay {
+		-webkit-appearance: -apple-pay-button; -apple-pay-button-type: pay; -apple-pay-button-style: black;
+		display: block; width: 100%; height: 48px; border: 0; border-radius: 6px; cursor: pointer; background: #000;
+	}
+	.bf__or { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; color: var(--muted) !important; margin: 10px 0; text-transform: none; letter-spacing: 0; }
+	.bf__or::before, .bf__or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
 	.bf__fine { font-size: 0.85rem; color: var(--muted) !important; margin: 12px 0 0; }
 	.bf__hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 	.bf__paid { background: #fff; border: 1px solid var(--green); border-radius: var(--radius); padding: 14px 16px; margin: 0 0 16px; }

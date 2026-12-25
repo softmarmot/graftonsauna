@@ -24,7 +24,7 @@ TIMEZONE = "America/New_York"
 # Sites allowed to call this server (comma-separated). localhost is always allowed.
 ALLOWED_ORIGINS = "https://graftonsauna.com,https://www.graftonsauna.com,https://grafton-sauna-booking.graftonsauna.workers.dev"
 # Base price covers INCLUDED_GUESTS; each extra guest costs EXTRA_GUEST_CENTS.
-INCLUDED_GUESTS = "4"
+INCLUDED_GUESTS = "8"
 MAX_EXTRA_GUESTS = "4"
 EXTRA_GUEST_CENTS = "5000"
 JACUZZI_CENTS = "5000"

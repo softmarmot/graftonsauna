@@ -234,7 +234,7 @@ async function getService(env: Env) {
 		name,
 		description,
 		timezone: env.TIMEZONE,
-		includedGuests: num(env.INCLUDED_GUESTS, 4),
+		includedGuests: num(env.INCLUDED_GUESTS, 8),
 		maxExtraGuests: num(env.MAX_EXTRA_GUESTS, 4),
 		...(await prices(env)),
 		payment,
@@ -425,7 +425,7 @@ async function book(env: Env, req: Request) {
 
 	const customerId = await findOrCreateCustomer(env, { givenName, familyName, phone, email });
 
-	const included = num(env.INCLUDED_GUESTS, 4);
+	const included = num(env.INCLUDED_GUESTS, 8);
 	const p = await prices(env);
 	const extraCents = extraGuests * p.extraGuestCents;
 	const jacuzziCents = jacuzzi ? p.jacuzziCents : 0;

@@ -264,14 +264,19 @@
 		<div class="bf__done" role="status">
 			<p class="bf__title">You're booked</p>
 			<p class="bf__when">{dateLabel(startAt)} at {timeLabel(startAt)}</p>
-			<p>
-				{variation?.name}, {guestsLabel(extraGuests)}{jacuzzi ? ', hot jacuzzi' : ''}.
-				{#if payNow}
-					Paid <strong>{money(totalCents)}</strong> by card{#if receiptUrl}: <a href={receiptUrl} target="_blank" rel="noopener">see your receipt</a>{/if}.
-				{:else}
-					Total <strong>{money(totalCents)}</strong>, to pay at the sauna.
-				{/if}
-			</p>
+			<p>{variation?.name}, {guestsLabel(extraGuests)}{jacuzzi ? ', hot jacuzzi' : ''}.</p>
+			{#if payNow}
+				<div class="bf__paid">
+					<p class="bf__paid-head">✓ Paid in full: <strong>{money(totalCents)}</strong> by card</p>
+					<p>Nothing to pay at the sauna. Square's booking emails and page may still say "Payment due at appointment": you can ignore that, it can't see payments made on our website.</p>
+					{#if receiptUrl}
+						<a class="btn" href={receiptUrl} target="_blank" rel="noopener">Open your receipt</a>
+						<p class="bf__fine">Save or print it now: the receipt isn't emailed to you.</p>
+					{/if}
+				</div>
+			{:else}
+				<p>Total <strong>{money(totalCents)}</strong>, to pay at the sauna.</p>
+			{/if}
 			<p>Square will send a confirmation{email ? ' by email' : ''} and a reminder by text. Need to change it? Call <a href={site.phoneHref}>{site.phone}</a>.</p>
 			<button type="button" class="btn btn--ghost" onclick={reset}>Book another session</button>
 		</div>
@@ -451,6 +456,11 @@
 	.bf__card { min-height: 90px; }
 	.bf__fine { font-size: 0.85rem; color: var(--muted) !important; margin: 12px 0 0; }
 	.bf__hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+	.bf__paid { background: #fff; border: 1px solid var(--green); border-radius: var(--radius); padding: 14px 16px; margin: 0 0 16px; }
+	.bf__paid p { margin: 0 0 10px; }
+	.bf__paid-head { color: var(--green) !important; font-size: 1.1rem; }
+	.bf__paid .bf__fine { margin: 8px 0 0; }
+	.bf .bf__paid .btn { color: var(--cream); text-decoration: none; }
 	.bf__done .bf__when { font-size: 1.25rem; color: var(--green) !important; }
 	@media (max-width: 600px) {
 		.bf { padding: 22px 16px; }

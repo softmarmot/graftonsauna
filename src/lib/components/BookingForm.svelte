@@ -90,9 +90,13 @@
 	function localDate(d: Date, timeZone: string) {
 		return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 	}
-	// Base price covers up to includedGuests people: "1–4 guests", then "5 guests", "6 guests"...
+	// Dropdown: "1–8 guests (included)", then "+1 (+$50)", "+2 (+$100)"... (Mykyta, Dec 25 2026).
+	// The range shows the room's maximum; extra guests on top of the included ones are charged.
+	const maxGuests = () => (service?.includedGuests ?? 4) + (service?.maxExtraGuests ?? 4);
+	const guestsOption = (extra: number) => (extra ? `+${extra}` : `1–${maxGuests()} guests`);
+	// Summaries read as a sentence: "1–8 guests" or "+2 extra guests".
 	const guestsLabel = (extra: number) =>
-		extra ? `${(service?.includedGuests ?? 4) + extra} guests` : `1–${service?.includedGuests ?? 4} guests`;
+		extra ? `+${extra} extra guest${extra > 1 ? 's' : ''}` : `1–${maxGuests()} guests`;
 	const money = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
 	const hours = (m: number) => (m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
 	const timeLabel = (iso: string) =>
@@ -204,7 +208,7 @@
 				<select bind:value={extraGuests}>
 					{#each Array(service.maxExtraGuests + 1) as _, i}
 						<option value={i}>
-							{guestsLabel(i)}{i ? ` (+${money(i * service.extraGuestCents)})` : ' (included)'}
+							{guestsOption(i)}{i ? ` (+${money(i * service.extraGuestCents)})` : ' (included)'}
 						</option>
 					{/each}
 				</select>

@@ -47,7 +47,11 @@ export interface Env {
 	MAX_EXTRA_GUESTS: string;
 	INCLUDED_GUESTS: string;
 	JACUZZI_CENTS: string;
-	/** "full": guests pay the whole total online when they book. Anything else: pay at the visit. */
+	/**
+	 * "full": guests must pay the whole total online when they book.
+	 * "choice": guests pick "Pay now by card" (the default) or "Pay at the sauna".
+	 * Anything else: everyone pays at the visit.
+	 */
 	PREPAYMENT?: string;
 	/** Optional, for tests: defaults to https://connect.squareup.com */
 	SQUARE_BASE?: string;
@@ -209,7 +213,11 @@ async function prices(env: Env) {
 	};
 }
 
-const prepaid = (env: Env) => env.PREPAYMENT?.trim().toLowerCase() === 'full';
+type PayMode = 'full' | 'choice' | 'none';
+function payMode(env: Env): PayMode {
+	const m = env.PREPAYMENT?.trim().toLowerCase();
+	return m === 'full' || m === 'choice' ? m : 'none';
+}
 
 /** The OAuth connection was made before payments were added, so it can't take payments yet. */
 async function canTakePayments(env: Env) {
@@ -221,15 +229,18 @@ const RECONNECT = 'Online booking is being updated. Please call us to book.';
 
 async function getService(env: Env) {
 	const { name, description } = await loadCatalog(env);
-	const payment = prepaid(env)
-		? {
-				required: true,
-				// Both are public: Square's Web Payments SDK runs in the browser with them.
-				appId: env.SQUARE_APP_ID,
-				locationId: env.SQUARE_LOCATION_ID,
-				ready: await canTakePayments(env),
-			}
-		: { required: false };
+	const mode = payMode(env);
+	const payment =
+		mode === 'none'
+			? { mode }
+			: {
+					mode,
+					// Both are public: Square's Web Payments SDK runs in the browser with them.
+					appId: env.SQUARE_APP_ID,
+					locationId: env.SQUARE_LOCATION_ID,
+					// false until the owner reconnects Square with the payments permission.
+					ready: await canTakePayments(env),
+				};
 	return {
 		name,
 		description,
@@ -385,6 +396,8 @@ interface BookingRequest {
 	note: string;
 	/** One-time card token from Square's Web Payments SDK, when prepayment is on. */
 	sourceId?: string;
+	/** With PREPAYMENT = "choice": the guest picked "Pay at the sauna". */
+	payAtVisit?: boolean;
 	/** Honeypot: real people never fill it in. */
 	website?: string;
 }
@@ -414,9 +427,12 @@ async function book(env: Env, req: Request) {
 	if (!givenName) throw new HttpError(400, 'Please enter your name.');
 	if (!phone) throw new HttpError(400, 'Please enter a valid phone number.');
 	if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Please check your email address.');
-	const payNow = prepaid(env);
+	const mode = payMode(env);
+	const canPay = mode !== 'none' && (await canTakePayments(env));
+	if (mode === 'full' && !canPay) throw new HttpError(503, RECONNECT);
+	// "choice" before Square is reconnected with payments: everyone pays at the visit.
+	const payNow = mode === 'full' || (mode === 'choice' && canPay && body.payAtVisit !== true);
 	const sourceId = String(body.sourceId ?? '');
-	if (payNow && !(await canTakePayments(env))) throw new HttpError(503, RECONNECT);
 	if (payNow && !sourceId) throw new HttpError(400, 'Please enter your card details.');
 
 	// Find the free slot again: this also gives the team member Square picked for it.
@@ -435,7 +451,7 @@ async function book(env: Env, req: Request) {
 			? `Guests: ${included + extraGuests} (${included} included + ${extraGuests} extra, ${money(extraCents)})`
 			: `Guests: 1–${included} (included)`,
 		`Hot jacuzzi: ${jacuzzi ? `yes, ${money(jacuzziCents)}` : 'no'}`,
-		payNow ? `Paid online when booking: ${money(totalCents)}` : `Total to pay at the visit: ${money(totalCents)}`,
+		payNow ? `Paid online when booking: ${money(totalCents)}` : `NOT PAID. Total to pay at the visit: ${money(totalCents)}`,
 		note ? `Note: ${note}` : '',
 	]
 		.filter(Boolean)

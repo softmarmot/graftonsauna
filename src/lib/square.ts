@@ -4,14 +4,12 @@
 import { booking, pricing, site } from './site.svelte';
 
 
-interface Period { open: string; close: string }
 interface Business {
 	name: string;
 	phone: string;
 	email: string;
 	address: string[];
 	mapQuery: string;
-	hours: Period[][];
 	instagram: string;
 	facebook: string;
 }
@@ -22,19 +20,6 @@ interface Service {
 	extraGuestCents: number;
 	jacuzziCents: number;
 	variations: { minutes: number; priceCents: number }[];
-}
-
-/** Monday..Sunday periods -> rows of days with the same times, e.g. { from: 1, to: 6, periods }. */
-export function hoursRows(week: Period[][]) {
-	const key = (day: Period[]) => JSON.stringify(day);
-	const rows: { from: number; to: number; periods: Period[] }[] = [];
-	let start = 0;
-	for (let i = 1; i <= 7; i++) {
-		if (i < 7 && key(week[i]) === key(week[start])) continue;
-		rows.push({ from: start, to: i - 1, periods: week[start] });
-		start = i;
-	}
-	return rows;
 }
 
 /** "+12167048163" -> { phone: "(216) 704-8163", href: "tel:+12167048163" } */
@@ -75,7 +60,6 @@ export async function loadSquare() {
 		if (biz.email) site.email = biz.email;
 		if (biz.address?.length) site.address = biz.address.map(titleCase);
 		if (biz.mapQuery) site.mapQuery = biz.mapQuery;
-		if (biz.hours?.length === 7) site.hours = hoursRows(biz.hours);
 		site.instagram = biz.instagram ?? '';
 		site.facebook = biz.facebook ?? '';
 	}

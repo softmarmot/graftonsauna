@@ -24,7 +24,7 @@
 	import BookingSlot from '#lib/components/BookingSlot.svelte';
 	import { onMount } from 'svelte';
 	import { site, nav, booking, bookHref, bookAttrs, mapUrl, reveal, loadSquare } from '#lib';
-	import { t, lang, languages, href, plainPath, hoursText, type Lang } from '#lib';
+	import { t, lang, languages, href, plainPath, type Lang } from '#lib';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -131,7 +131,8 @@
 		<div>
 			<h4>{d.footer.hours}</h4>
 			<ul class="footer__hours">
-				{#each hoursText(site.hours, d) as h}<li><span>{h.days}</span><span>{h.time}</span></li>{/each}
+				<li>{d.open247.title}</li>
+				<li>{d.open247.note}</li>
 			</ul>
 		</div>
 		<div>

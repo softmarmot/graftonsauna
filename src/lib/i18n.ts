@@ -47,11 +47,3 @@ export function serverMessage(message: string, d: Dict) {
 		.map((s) => d.serverSentences[s] ?? d.serverSentences[s.replace(/\.$/, '')] ?? s)
 		.join(' ');
 }
-
-/** Opening hours rows ({ from, to } days, Monday = 0) as text in the given language. */
-export function hoursText(rows: { from: number; to: number; periods: { open: string; close: string }[] }[], d: Dict) {
-	return rows.map((r) => ({
-		days: r.from === r.to ? d.days[r.from] : `${d.days[r.from]} – ${d.days[r.to]}`,
-		time: r.periods.length ? r.periods.map((p) => `${d.clock(p.open)} – ${d.clock(p.close)}`).join(', ') : d.closed,
-	}));
-}

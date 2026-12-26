@@ -34,14 +34,10 @@ export const en = {
 	photo: 'Photo',
 	tagline: 'Hot sauna, cold water, good company.',
 
-	// Opening hours. Days run Monday (0) to Sunday (6).
+	// Days run Monday (0) to Sunday (6).
 	days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-	closed: 'Closed',
-	/** "17:00" -> "5:00 pm" */
-	clock(t: string) {
-		const [h, m] = t.split(':').map(Number);
-		return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
-	},
+	// Opening hours: the sauna is open around the clock, every day.
+	open247: { title: 'Open 24/7', note: 'Every day, including weekends and holidays.' },
 
 	footer: {
 		visit: 'Visit',
@@ -292,7 +288,7 @@ export const en = {
 		title: 'Contact & directions',
 		lead: 'Questions about a booking, food or a private event? We usually reply within a day.',
 		call: 'Call',
-		callNote: 'During opening hours',
+		callNote: 'Any day of the week',
 		email: 'Email',
 		emailNote: 'Bookings, food orders and anything else',
 		visit: 'Visit',

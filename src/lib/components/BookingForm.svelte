@@ -539,10 +539,15 @@
 	.bf__wallets { display: none; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 4px; }
 	.bf__wallets--on { display: grid; }
 	.bf__wallets [hidden] { display: none; }
-	.bf__gpay { min-height: 48px; }
+	/* Both wallet buttons: same height and corners. Google's button (inside .bf__gpay) is
+	   stretched to fill its box and clipped to the same radius as Apple's. */
+	.bf__wallets { --wallet-h: 48px; --wallet-r: 6px; align-items: stretch; }
+	.bf__gpay { height: var(--wallet-h); border-radius: var(--wallet-r); overflow: hidden; background: #000; }
+	.bf__gpay :global(*) { box-sizing: border-box; }
+	.bf__gpay :global(> div), .bf__gpay :global(button), .bf__gpay :global(iframe) { width: 100% !important; height: 100% !important; min-height: 0 !important; border-radius: var(--wallet-r) !important; }
 	.bf__apay {
 		-webkit-appearance: -apple-pay-button; -apple-pay-button-type: pay; -apple-pay-button-style: black;
-		display: block; width: 100%; height: 48px; border: 0; border-radius: 6px; cursor: pointer; background: #000;
+		display: block; width: 100%; height: var(--wallet-h); padding: 0; border: 0; border-radius: var(--wallet-r); cursor: pointer; background: #000;
 	}
 	.bf__or { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; color: var(--muted) !important; margin: 10px 0; text-transform: none; letter-spacing: 0; }
 	.bf__or::before, .bf__or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }

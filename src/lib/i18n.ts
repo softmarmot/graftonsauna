@@ -24,7 +24,7 @@ const basePath = () => resolve('/[[lang=lang]]', {}).replace(/\/$/, '');
 /** Strips the base path and any language prefix: "/uk/about" -> "/about". */
 export function plainPath(pathname: string) {
 	// resolve() may give a relative base ("..") while pre-rendering: make it absolute.
-	const base = new URL(basePath() + '/', page.url).pathname.replace(/\/$/, '');
+	const base = new URL(basePath() + '/', page.url.href).pathname.replace(/\/$/, '');
 	const p = pathname.startsWith(base) ? pathname.slice(base.length) : pathname;
 	return p.replace(/^\/(uk|ru)(?=\/|$)/, '') || '/';
 }

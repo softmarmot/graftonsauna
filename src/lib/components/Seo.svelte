@@ -7,7 +7,7 @@
 	// Same page in the other languages, for search engines.
 	const origin = 'https://graftonsauna.com';
 	const path = $derived(plainPath(page.url.pathname));
-	const abs = (link: string) => new URL(link, page.url).pathname;
+	const abs = (link: string) => new URL(link, page.url.href).pathname;
 </script>
 
 <svelte:head>

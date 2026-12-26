@@ -1,17 +1,16 @@
 <script lang="ts">
-	import { site } from '#lib';
-	import { t, hoursText } from '#lib';
-	const rows = $derived(hoursText(site.hours, t()));
+	import { t } from '#lib';
+	const o = $derived(t().open247);
 </script>
 
-<ul class="hours">
-	{#each rows as h}
-		<li><span>{h.days}</span><span>{h.time}</span></li>
-	{/each}
-</ul>
+<div class="hours">
+	<p class="hours__title">{o.title}</p>
+	<p class="hours__note">{o.note}</p>
+</div>
 
 <style>
-	.hours { list-style: none; padding: 0; margin: 0; font-variant-numeric: lining-nums; }
-	.hours li { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 1.05rem; }
-	.hours li span:first-child { font-family: var(--font-head); font-size: 1.35rem; color: var(--green); }
+	.hours { padding: 14px 0; border-bottom: 1px solid var(--line); }
+	.hours p { margin: 0; }
+	.hours__title { font-family: var(--font-head); font-size: 2rem; color: var(--green); font-variant-numeric: lining-nums; }
+	.hours__note { margin-top: 6px; font-size: 1.05rem; }
 </style>

@@ -20,12 +20,6 @@ export const site = $state({
   // Empty hides the icon. Square's location profile has none set yet.
   instagram: '',
   facebook: '',
-  // Days run Monday (0) to Sunday (6); times are 24-hour "HH:MM". Shown in each language
-  // by hoursText() in src/lib/i18n.
-  hours: [
-    { from: 0, to: 0, periods: [] as { open: string; close: string }[] },
-    { from: 1, to: 6, periods: [{ open: '13:00', close: '23:00' }] },
-  ],
 });
 
 // The "Private sauna" service in Square: lengths and prices, the "Extra guests" and

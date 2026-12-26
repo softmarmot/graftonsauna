@@ -1,20 +1,23 @@
 <script lang="ts">
-	import { resolve, asset } from '$app/paths';
+	import { asset } from '$app/paths';
 	import Seo from '#lib/components/Seo.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import SessionCards from '#lib/components/SessionCards.svelte';
 	import Hours from '#lib/components/Hours.svelte';
 	import Steam from '#lib/components/Steam.svelte';
 	import Testimonials from '#lib/components/Testimonials.svelte';
-	import { site, booking, bookHref, bookAttrs, mapUrl, ritualPhoto, heroVideo, parallax, photos, pricing, pricingSummary, guestsLine } from '#lib';
+	import { site, booking, bookHref, bookAttrs, mapUrl, ritualPhoto, heroVideo, parallax, photos, pricing } from '#lib';
+	import { t, href } from '#lib';
 	import MapEmbed from '#lib/components/MapEmbed.svelte';
 
-	const features = [
-		{ title: 'Electric sauna heat', tone: 'ember', photo: photos.electricHeater, text: 'A powerful electric heater with a basket of stones. Steady, even heat from the first minute, with steam whenever you want it.' },
-		{ title: 'Shock bucket', tone: 'water', photo: photos.woodenBucket, text: 'A bucket shower of ice-cold water: pull the rope and it tips over you. The moment everyone talks about afterwards.' },
-		{ title: 'Hot jacuzzi', tone: 'forest', photo: photos.hotTubDeck, text: 'Optional on any booking, heated to 102°F and ready when you arrive.' },
-		{ title: 'Home-cooked food', tone: 'wood', src: 'images/menu/khachapuri.jpg', text: 'Khinkali, borscht, plov and festive platters, cooked to order for your group.' }
-	] as const;
+	const d = $derived(t());
+	const h = $derived(d.home);
+	const features = $derived([
+		{ ...h.features.heat, tone: 'ember', photo: photos.electricHeater, alt: d.photos.electricHeater },
+		{ ...h.features.bucket, tone: 'water', photo: photos.woodenBucket, alt: d.photos.woodenBucket },
+		{ ...h.features.jacuzzi, tone: 'forest', photo: photos.hotTubDeck, alt: d.photos.hotTubDeck },
+		{ ...h.features.food, tone: 'wood', src: 'images/menu/khachapuri.jpg' }
+	] as const);
 
 	// The video only loads in the browser, and never for visitors who prefer reduced motion
 	// (they get the still poster instead).
@@ -27,15 +30,10 @@
 		return () => reduce.removeEventListener('change', sync);
 	});
 
-	const ritual = [
-		{ n: '01', t: 'Heat', d: '10–15 minutes in the sauna. Pour water on the stones for steam.' },
-		{ n: '02', t: 'Cold', d: 'Pull the shock bucket or take a cold shower. A few seconds is enough.' },
-		{ n: '03', t: 'Rest', d: 'Sit down with a cup of tea. Let your body settle.' },
-		{ n: '04', t: 'Repeat', d: 'Three rounds is the classic. Go at your own pace.' }
-	];
+
 </script>
 
-<Seo title="Home" />
+<Seo title={h.seoTitle} />
 
 <section class="hero">
 	<!-- Parallax video: moves at half the scroll speed, like the ritual band. -->
@@ -49,27 +47,27 @@
 	<!-- Soft steam drifting up over the video. Pure CSS, decorative only. -->
 	<div class="hero__steam"><Steam /></div>
 	<div class="container hero__inner">
-		<p class="eyebrow eyebrow--light">Private sauna for your group</p>
-		<h1>Heat, cold water<br />and time to slow down</h1>
-		<p class="hero__lead">A Finnish-style sauna for your group ({guestsLine(pricing)}), with an ice-cold shock bucket, an optional hot jacuzzi and home-cooked food to order.</p>
+		<p class="eyebrow eyebrow--light">{h.eyebrow}</p>
+		<h1>{h.title[0]}<br />{h.title[1]}</h1>
+		<p class="hero__lead">{h.lead(pricing)}</p>
 		<div class="btn-row">
-			<a class="btn btn--light" href={bookHref} {...bookAttrs}>Book a session</a>
+			<a class="btn btn--light" href={bookHref} {...bookAttrs}>{h.bookSession}</a>
 			{#if booking.giftCardUrl}
-				<a class="btn btn--ghost-light" href={booking.giftCardUrl}>Buy a gift card</a>
+				<a class="btn btn--ghost-light" href={booking.giftCardUrl}>{h.giftCard}</a>
 			{/if}
 		</div>
 	</div>
 	{#if heroVideo.credit}
-		<a class="hero__credit" href={heroVideo.creditUrl} target="_blank" rel="noopener">Video: {heroVideo.credit}</a>
+		<a class="hero__credit" href={heroVideo.creditUrl} target="_blank" rel="noopener">{d.video}: {heroVideo.credit}</a>
 	{/if}
 </section>
 
 <section class="section">
 	<div class="container">
 		<div class="section-head">
-			<p class="eyebrow">Sessions</p>
-			<h2>Choose how you sauna</h2>
-			<p class="lead">{pricingSummary(pricing)}</p>
+			<p class="eyebrow">{h.sessionsEyebrow}</p>
+			<h2>{h.sessionsTitle}</h2>
+			<p class="lead">{d.pricingSummary(pricing)}</p>
 		</div>
 		<SessionCards />
 	</div>
@@ -77,13 +75,13 @@
 
 <section class="section section--sand">
 	<div class="container grid-2">
-		<Photo label={photos.saunaInterior.alt} src={photos.saunaInterior.src} srcset={photos.saunaInterior.srcset} ratio="4 / 5" />
+		<Photo label={d.photos.saunaInterior} src={photos.saunaInterior.src} srcset={photos.saunaInterior.srcset} ratio="4 / 5" />
 		<div>
-			<p class="eyebrow">The sauna house</p>
-			<h2>Built for proper heat</h2>
-			<p class="lead">We built {site.name} for the slow kind of sauna: strong, steady heat, cold water close by and nothing on the clock except your own booking.</p>
-			<p>The room seats eight on two tiers of wooden benches and is warmed by an electric heater, so it is hot and ready the moment you walk in. Step out to the shock bucket, then into the jacuzzi, and move between heat and cold the way it has been done for centuries.</p>
-			<div class="btn-row"><a class="btn btn--ghost" href={resolve('/about')}>Our story</a><a class="btn btn--ghost" href={resolve('/services')}>All services</a></div>
+			<p class="eyebrow">{h.houseEyebrow}</p>
+			<h2>{h.houseTitle}</h2>
+			<p class="lead">{h.houseLead(site.name)}</p>
+			<p>{h.houseText}</p>
+			<div class="btn-row"><a class="btn btn--ghost" href={href('/about')}>{h.ourStory}</a><a class="btn btn--ghost" href={href('/services')}>{h.allServices}</a></div>
 		</div>
 	</div>
 </section>
@@ -91,14 +89,14 @@
 <section class="section">
 	<div class="container">
 		<div class="section-head">
-			<p class="eyebrow">What’s included</p>
-			<h2>Everything you need for a proper sauna</h2>
+			<p class="eyebrow">{h.includedEyebrow}</p>
+			<h2>{h.includedTitle}</h2>
 		</div>
 		<div class="grid-4">
 			{#each features as f}
 				<article class="feature">
 					{#if 'photo' in f}
-						<Photo label={f.photo.alt} tone={f.tone} src={f.photo.src} srcset={f.photo.srcset} sizes="(max-width: 760px) 100vw, 25vw" ratio="3 / 4" />
+						<Photo label={f.alt} tone={f.tone} src={f.photo.src} srcset={f.photo.srcset} sizes="(max-width: 760px) 100vw, 25vw" ratio="3 / 4" />
 					{:else}
 						<Photo label={f.title} tone={f.tone} src={asset(f.src)} ratio="3 / 4" />
 					{/if}
@@ -120,33 +118,33 @@
 	></div>
 	<div class="container ritual-band__inner">
 		<div class="section-head">
-			<p class="eyebrow eyebrow--light">The ritual</p>
-			<h2>Heat. Cold. Rest. Repeat.</h2>
+			<p class="eyebrow eyebrow--light">{h.ritualEyebrow}</p>
+			<h2>{h.ritualTitle}</h2>
 		</div>
 		<ol class="ritual">
-			{#each ritual as r}
-				<li><span>{r.n}</span><h3>{r.t}</h3><p>{r.d}</p></li>
+			{#each h.ritual as r, i}
+				<li><span>{String(i + 1).padStart(2, '0')}</span><h3>{r.t}</h3><p>{r.d}</p></li>
 			{/each}
 		</ol>
 	</div>
 	{#if ritualPhoto.credit}
-		<a class="ritual-band__credit" href={ritualPhoto.creditUrl} target="_blank" rel="noopener">Photo: {ritualPhoto.credit}</a>
+		<a class="ritual-band__credit" href={ritualPhoto.creditUrl} target="_blank" rel="noopener">{d.photo}: {ritualPhoto.credit}</a>
 	{/if}
 </section>
 
 <section class="section">
 	<div class="container grid-2">
 		<div>
-			<p class="eyebrow">Opening hours</p>
-			<h2>When to find us</h2>
+			<p class="eyebrow">{h.hoursEyebrow}</p>
+			<h2>{h.hoursTitle}</h2>
 			<Hours />
 		</div>
 		<div>
 			<div class="visit__card">
-				<h3>Visit us</h3>
+				<h3>{h.visitTitle}</h3>
 				<p>{site.address[0]}<br />{site.address[1]}</p>
-				<p>Free parking on site.</p>
-				<a class="btn" href={mapUrl()} target="_blank" rel="noopener">Get directions</a>
+				<p>{h.parking}</p>
+				<a class="btn" href={mapUrl()} target="_blank" rel="noopener">{d.getDirections}</a>
 			</div>
 		</div>
 	</div>
@@ -182,6 +180,8 @@
 		.hero__inner > * { animation: none; }
 	}
 	.hero h1 { color: var(--cream); max-width: 14ch; }
+	/* Ukrainian and Russian headlines are longer: let each line of the title stay whole. */
+	:global(html:not([lang='en'])) .hero h1 { max-width: 20ch; }
 	.hero__lead { font-size: 1.2rem; max-width: 520px; color: rgba(247, 243, 234, 0.85); margin-bottom: 32px; }
 	.hero__credit { position: absolute; right: 16px; bottom: 12px; z-index: 2; font-size: 0.7rem; letter-spacing: 0.06em; color: rgba(247, 243, 234, 0.7); text-decoration: none; }
 	.hero__credit:hover { text-decoration: underline; }

@@ -3,7 +3,6 @@
 // If Square can't be reached the snapshot in site.svelte.ts stays on the page.
 import { booking, pricing, site } from './site.svelte';
 
-const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 interface Period { open: string; close: string }
 interface Business {
@@ -25,20 +24,14 @@ interface Service {
 	variations: { minutes: number; priceCents: number }[];
 }
 
-/** "17:00" -> "5:00 pm" */
-export function clock(t: string) {
-	const [h, m] = t.split(':').map(Number);
-	return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
-}
-
-/** Monday..Sunday periods -> rows like { days: 'Mon – Fri', time: '9:00 am – 5:00 pm' }. */
+/** Monday..Sunday periods -> rows of days with the same times, e.g. { from: 1, to: 6, periods }. */
 export function hoursRows(week: Period[][]) {
-	const times = week.map((day) => (day.length ? day.map((p) => `${clock(p.open)} – ${clock(p.close)}`).join(', ') : 'Closed'));
-	const rows: { days: string; time: string }[] = [];
+	const key = (day: Period[]) => JSON.stringify(day);
+	const rows: { from: number; to: number; periods: Period[] }[] = [];
 	let start = 0;
 	for (let i = 1; i <= 7; i++) {
-		if (i < 7 && times[i] === times[start]) continue;
-		rows.push({ days: start === i - 1 ? DAY_NAMES[start] : `${DAY_NAMES[start]} – ${DAY_NAMES[i - 1]}`, time: times[start] });
+		if (i < 7 && key(week[i]) === key(week[start])) continue;
+		rows.push({ from: start, to: i - 1, periods: week[start] });
 		start = i;
 	}
 	return rows;

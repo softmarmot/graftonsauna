@@ -6,13 +6,15 @@
 -->
 <script lang="ts">
 	import { site, mapEmbedUrl, mapUrl, parallax } from '#lib';
+	import { t } from '#lib';
+	const d = $derived(t());
 </script>
 
-<section class="map" aria-label="Map">
+<section class="map" aria-label={d.map.label}>
 	<div class="map__layer" use:parallax={0.5}>
 		<iframe
 			src={mapEmbedUrl()}
-			title="Map showing {site.name}"
+			title={d.map.title(site.name)}
 			loading="lazy"
 			referrerpolicy="no-referrer-when-downgrade"
 			allowfullscreen
@@ -21,7 +23,7 @@
 	<!-- The parallax layer is taller than the band, so Google's own place card
 	     (with its Directions link) sits outside the visible area. This button
 	     stays put in the band's corner instead. -->
-	<a class="btn btn--light map__directions" href={mapUrl()} target="_blank" rel="noopener">Get directions</a>
+	<a class="btn btn--light map__directions" href={mapUrl()} target="_blank" rel="noopener">{d.getDirections}</a>
 </section>
 
 <style>

@@ -7,6 +7,7 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { parallax } from '#lib';
+	import { t } from '#lib';
 	import Steam from './Steam.svelte';
 
 	export type HeroImage = {
@@ -78,7 +79,7 @@
 		{@render children?.()}
 	</div>
 	{#if image?.credit}
-		<a class="page-hero__credit" href={image.creditUrl} target="_blank" rel="noopener">{image.video ? 'Video' : 'Photo'}: {image.credit}</a>
+		<a class="page-hero__credit" href={image.creditUrl} target="_blank" rel="noopener">{image.video ? t().video : t().photo}: {image.credit}</a>
 	{/if}
 </section>
 

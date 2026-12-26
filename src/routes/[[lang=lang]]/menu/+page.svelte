@@ -1,28 +1,31 @@
 <script lang="ts">
 	import { asset } from '$app/paths';
+	import type { AssetPath } from '$app/types';
 	import Seo from '#lib/components/Seo.svelte';
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Photo from '#lib/components/Photo.svelte';
-	import { dishes, platters, kitchenPromises, site, heroVideos } from '#lib';
+	import { site, heroVideos } from '#lib';
+	import { t } from '#lib';
+	const m = $derived(t().menu);
 
 	// Header video (steaming pot on the stove), moved with the homepage parallax.
 	const hero = { ...heroVideos.steamingPot, fallback: asset('images/parallax-sauna.jpg') };
 </script>
 
-<Seo title="Menu" description="Home-cooked khinkali, khachapuri, borscht, plov and festive meat platters, made to order." />
+<Seo title={m.seoTitle} description={m.seoDescription} />
 
-<PageHero image={hero} eyebrow="Home cooking" title="Homemade treats" lead="Made with love and care. Every dish is cooked to order for you and your group, so order ahead and it will be ready when you come out of the sauna." />
+<PageHero image={hero} eyebrow={m.eyebrow} title={m.title} lead={m.lead} />
 
 <section class="section">
 	<div class="container">
 		<div class="section-head">
-			<p class="eyebrow">Signature dishes</p>
-			<h2>From our kitchen</h2>
+			<p class="eyebrow">{m.dishesEyebrow}</p>
+			<h2>{m.dishesTitle}</h2>
 		</div>
 		<div class="grid-3 dishes">
-			{#each dishes as d}
+			{#each m.dishes as d}
 				<article class="dish">
-					<Photo label={d.name} src={asset(d.img)} ratio="4 / 3" />
+					<Photo label={d.name} src={asset(d.img as AssetPath)} ratio="4 / 3" />
 					<div class="dish__body">
 						<h3>{d.name}</h3>
 						<p class="dish__tag">{d.tagline}</p>
@@ -37,14 +40,14 @@
 <section class="section section--dark">
 	<div class="container">
 		<div class="section-head">
-			<p class="eyebrow eyebrow--light">For celebrations</p>
-			<h2>Festive meat platters</h2>
-			<p class="platters__lead">Five generous platters for the table, from a classic mix to a full festive spread. Ask us what goes on each one.</p>
+			<p class="eyebrow eyebrow--light">{m.plattersEyebrow}</p>
+			<h2>{m.plattersTitle}</h2>
+			<p class="platters__lead">{m.plattersLead}</p>
 		</div>
 		<div class="platters">
-			{#each platters as p}
+			{#each m.platters as p}
 				<div class="platter">
-					<img src={asset(p.img)} alt={p.name} loading="lazy" />
+					<img src={asset(p.img as AssetPath)} alt={p.name} loading="lazy" />
 					<h3>{p.name}</h3>
 					<p>{p.tagline}</p>
 				</div>
@@ -56,19 +59,19 @@
 <section class="section section--cream">
 	<div class="container order">
 		<div>
-			<p class="eyebrow">How to order</p>
-			<h2>Cooked to order, for you and your family</h2>
-			<p class="lead">Call us at least a day before your visit and tell us what you’d like. We can serve it at the sauna or pack it to take home.</p>
+			<p class="eyebrow">{m.orderEyebrow}</p>
+			<h2>{m.orderTitle}</h2>
+			<p class="lead">{m.orderLead}</p>
 			<div class="btn-row">
-				<a class="btn" href={site.phoneHref}>Call {site.phone}</a>
-				<a class="btn btn--ghost" href="mailto:{site.email}?subject=Food%20order">Email your order</a>
+				<a class="btn" href={site.phoneHref}>{m.call(site.phone)}</a>
+				<a class="btn btn--ghost" href="mailto:{site.email}?subject={encodeURIComponent(m.emailSubject)}">{m.emailOrder}</a>
 			</div>
 		</div>
 		<ul class="promises">
-			{#each kitchenPromises as k}<li>{k}</li>{/each}
+			{#each m.promises as k}<li>{k}</li>{/each}
 		</ul>
 	</div>
-	<p class="container note">Tasty · Quality · Homemade. Prices on request, and the menu may change with the season. Please tell us about any allergies.</p>
+	<p class="container note">{m.note}</p>
 </section>
 
 <style>

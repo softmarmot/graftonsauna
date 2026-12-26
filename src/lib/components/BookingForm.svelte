@@ -9,6 +9,7 @@
 -->
 <script lang="ts">
 	import { booking, site } from '#lib';
+	import { t, serverMessage } from '#lib';
 
 	type Variation = { id: string; name: string; minutes: number; priceCents: number };
 	type Service = {
@@ -22,6 +23,11 @@
 	};
 
 	const api = booking.apiUrl;
+	// Texts in the page's language. The booking server answers in English: serverMessage()
+	// translates its messages. What goes to Square (the booking note) stays in English.
+	const T = $derived(t());
+	const L = $derived(T.form);
+	const say = (msg: string | undefined, fallback: string) => (msg ? serverMessage(msg, T) : fallback);
 
 	let service = $state<Service | null>(null);
 	let loadError = $state('');
@@ -68,7 +74,7 @@
 	const canPay = $derived(!!service && service.payment.mode !== 'none' && !!service.payment.ready);
 	const canChoose = $derived(canPay && service?.payment.mode === 'choice');
 	const payNow = $derived(canPay && !(canChoose && payLater));
-	const payWhen = $derived(canChoose && step === 'pick' ? 'pay now or at the sauna' : payNow ? 'paid now online' : 'to pay at the sauna');
+	const payWhen = $derived(canChoose && step === 'pick' ? L.payWhenPick : payNow ? L.payWhenNow : L.toPayAtSauna);
 	const today = $derived(localDate(new Date(), tz));
 	const thisMonth = $derived(today.slice(0, 7));
 
@@ -76,13 +82,13 @@
 		fetch(`${api}/api/service`)
 			.then(async (r) => {
 				const d = await r.json();
-				if (!r.ok) throw new Error(d.error);
-				if (d.payment?.mode === 'full' && !d.payment.ready) throw new Error('Online booking is being updated right now.');
+				if (!r.ok) throw new Error(say(d.error, L.unavailable));
+				if (d.payment?.mode === 'full' && !d.payment.ready) throw new Error(L.updating);
 				service = d;
 				variationId = d.variations[0]?.id ?? '';
 				month = localDate(new Date(), d.timezone).slice(0, 7);
 			})
-			.catch((e) => (loadError = e?.message || 'Online booking is unavailable right now.'));
+			.catch((e) => (loadError = e?.message || L.unavailable));
 	});
 
 	// Load free times whenever the length or month changes.
@@ -94,7 +100,7 @@
 		fetch(`${api}/api/availability?variation=${encodeURIComponent(variationId)}&month=${month}`, { signal: ctrl.signal })
 			.then(async (r) => {
 				const d = await r.json();
-				if (!r.ok) throw new Error(d.error);
+				if (!r.ok) throw new Error(say(d.error, L.daysError));
 				days = d.days;
 				daysLoading = false;
 				if (date && !days[date]) date = '';
@@ -102,7 +108,7 @@
 			})
 			.catch((e) => {
 				if (e?.name === 'AbortError') return;
-				daysError = e?.message || 'Could not load free times.';
+				daysError = e?.message || L.daysError;
 				daysLoading = false;
 			});
 		return () => ctrl.abort();
@@ -114,13 +120,22 @@
 	// Dropdown: "1–8 guests (included)", then "8+1 guests (+$50)", "8+2 guests (+$100)"...
 	// (Mykyta, Dec 25 2026). The base price covers includedGuests people.
 	const included = () => service?.includedGuests ?? 8;
-	const guestsLabel = (extra: number) => (extra ? `${included()}+${extra} guests` : `1–${included()} guests`);
+	const guestsLabel = (extra: number) => L.guestsLabel(included(), extra);
 	const money = (c: number) => `$${(c / 100).toFixed(c % 100 ? 2 : 0)}`;
-	const hours = (m: number) => (m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
+	const hours = (m: number) => L.hours(m);
+	const cap = (s: string) => s.charAt(0).toLocaleUpperCase(T.locale) + s.slice(1);
+	// Square's service names are English: other languages name the session themselves.
+	const serviceName = (v?: Variation) => (v ? L.serviceName(hours(v.minutes)) || v.name : '');
 	const timeLabel = (iso: string) =>
-		new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+		new Intl.DateTimeFormat(T.locale, { timeZone: tz, hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 	const dateLabel = (iso: string) =>
-		new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(iso));
+		cap(new Intl.DateTimeFormat(T.locale, { timeZone: tz, weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(iso)));
+	// Week starts on Sunday, as in the US. 2026-01-04 was a Sunday.
+	const weekdays = $derived(
+		Array.from({ length: 7 }, (_, i) =>
+			cap(new Intl.DateTimeFormat(T.locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 4 + i)))).slice(0, 2),
+		),
+	);
 
 	// Calendar grid for `month` (plain calendar math, no time zone needed).
 	const grid = $derived.by(() => {
@@ -135,7 +150,7 @@
 	const monthLabel = $derived.by(() => {
 		if (!month) return '';
 		const [y, m] = month.split('-').map(Number);
-		return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, 1)));
+		return cap(new Intl.DateTimeFormat(T.locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, 1))));
 	});
 	function shiftMonth(n: number) {
 		const [y, m] = month.split('-').map(Number);
@@ -154,7 +169,7 @@
 			const s = document.createElement('script');
 			s.src = SQUARE_JS;
 			s.onload = () => resolve((window as any).Square);
-			s.onerror = () => { sdk = null; reject(new Error('Could not load the card form.')); };
+			s.onerror = () => { sdk = null; reject(new Error(L.cardLoadError)); };
 			document.head.append(s);
 		}));
 	}
@@ -213,7 +228,7 @@
 			await c.attach(node.querySelector('.bf__card'));
 			card = c;
 			cardReady = true;
-		})().catch((e) => (cardError = e?.message || 'Could not load the card form. Please call us to book.'));
+		})().catch((e) => (cardError = say(e?.message, L.cardLoadError)));
 		return {
 			destroy() {
 				gone = true;
@@ -228,7 +243,7 @@
 
 	/** Card -> one-time token. Square may show the bank's check (3-D Secure) here. */
 	async function cardToken(): Promise<string | null> {
-		if (!card) throw new Error('The card form is still loading.');
+		if (!card) throw new Error(L.cardStillLoading);
 		const result = await card.tokenize({
 			amount: (totalCents / 100).toFixed(2),
 			currencyCode: 'USD',
@@ -238,7 +253,7 @@
 			billingContact: { givenName, familyName, email: email || undefined, phone },
 		});
 		if (result.status === 'OK') return result.token;
-		submitError = result.errors?.[0]?.message || 'Please check your card details.';
+		submitError = say(result.errors?.[0]?.message, L.checkCard);
 		return null;
 	}
 
@@ -248,9 +263,9 @@
 		submitError = '';
 		let sourceId: string | undefined;
 		if (payNow) {
-			const t = await cardToken().catch((err) => ((submitError = err?.message || 'Please check your card details.'), null));
-			if (!t) return void (submitting = false);
-			sourceId = t;
+			const token = await cardToken().catch((err) => ((submitError = say(err?.message, L.checkCard)), null));
+			if (!token) return void (submitting = false);
+			sourceId = token;
 		}
 		await book(sourceId);
 	}
@@ -268,11 +283,11 @@
 			.then((result: any) => {
 				if (result.status === 'OK') return book(result.token);
 				// The guest closed the wallet sheet: not an error worth shouting about.
-				if (result.status !== 'Cancel') submitError = result.errors?.[0]?.message || 'The payment did not go through. Please try again or use a card.';
+				if (result.status !== 'Cancel') submitError = say(result.errors?.[0]?.message, L.walletFailed);
 				submitting = false;
 			})
 			.catch((err: any) => {
-				submitError = err?.message || 'The payment did not go through. Please try again or use a card.';
+				submitError = say(err?.message, L.walletFailed);
 				submitting = false;
 			});
 	}
@@ -287,7 +302,7 @@
 			});
 			const d = await r.json();
 			if (!r.ok) {
-				submitError = d.error || 'Booking failed. Please try again or call us.';
+				submitError = say(d.error, L.bookingFailed);
 				if (r.status === 409) {
 					// The time was taken: go back to the calendar and refresh it.
 					step = 'pick';
@@ -301,7 +316,7 @@
 			receiptUrl = d.receiptUrl ?? '';
 			step = 'done';
 		} catch {
-			submitError = 'Could not reach the booking system. Please try again or call us.';
+			submitError = L.unreachable;
 		} finally {
 			submitting = false;
 		}
@@ -321,37 +336,37 @@
 
 <div class="bf">
 	{#if loadError}
-		<p class="bf__title">Book online</p>
+		<p class="bf__title">{L.title}</p>
 		<p>{loadError}</p>
 		<p>
-			Call <a href={site.phoneHref}>{site.phone}</a>{#if booking.bookingUrl}, or
-				<a href={booking.bookingUrl} target="_blank" rel="noopener">book on our Square page</a>{/if}.
+			{L.callUs} <a href={site.phoneHref}>{site.phone}</a>{#if booking.bookingUrl}{L.orSquare}
+				<a href={booking.bookingUrl} target="_blank" rel="noopener">{L.squarePage}</a>{/if}.
 		</p>
 	{:else if !service}
-		<p class="bf__loading">Loading free times…</p>
+		<p class="bf__loading">{L.loading}</p>
 	{:else if step === 'done'}
 		<div class="bf__done" role="status">
-			<p class="bf__title">You're booked</p>
-			<p class="bf__when">{dateLabel(startAt)} at {timeLabel(startAt)}</p>
-			<p>{variation?.name}, {guestsLabel(extraGuests)}{jacuzzi ? ', hot jacuzzi' : ''}.</p>
+			<p class="bf__title">{L.booked}</p>
+			<p class="bf__when">{dateLabel(startAt)} {L.at} {timeLabel(startAt)}</p>
+			<p>{serviceName(variation)}, {guestsLabel(extraGuests)}{jacuzzi ? `, ${L.hotJacuzzi}` : ''}.</p>
 			{#if payNow}
 				<div class="bf__paid">
-					<p class="bf__paid-head">✓ Paid in full: <strong>{money(totalCents)}</strong> by card</p>
-					<p>Nothing to pay at the sauna. Square's booking emails and page may still say "Payment due at appointment": you can ignore that, it can't see payments made on our website.</p>
+					<p class="bf__paid-head">✓ {L.paidHead} <strong>{money(totalCents)}</strong> {L.byCard}</p>
+					<p>{L.paidText}</p>
 					{#if receiptUrl}
-						<a class="btn" href={receiptUrl} target="_blank" rel="noopener">Open your receipt</a>
-						<p class="bf__fine">Save or print it now: the receipt isn't emailed to you.</p>
+						<a class="btn" href={receiptUrl} target="_blank" rel="noopener">{L.receipt}</a>
+						<p class="bf__fine">{L.receiptNote}</p>
 					{/if}
 				</div>
 			{:else}
-				<p>Total <strong>{money(totalCents)}</strong>, to pay at the sauna.</p>
+				<p>{L.total} <strong>{money(totalCents)}</strong>, {L.toPayAtSauna}.</p>
 			{/if}
-			<p>Square will send a confirmation{email ? ' by email' : ''} and a reminder by text. Need to change it? Call <a href={site.phoneHref}>{site.phone}</a>.</p>
-			<button type="button" class="btn btn--ghost" onclick={reset}>Book another session</button>
+			<p>{L.confirmation(!!email)} <a href={site.phoneHref}>{site.phone}</a>.</p>
+			<button type="button" class="btn btn--ghost" onclick={reset}>{L.another}</button>
 		</div>
 	{:else if step === 'pick'}
 		<fieldset class="bf__group">
-			<legend>How long?</legend>
+			<legend>{L.howLong}</legend>
 			<div class="bf__chips">
 				{#each service.variations as v}
 					<button type="button" class="bf__chip" aria-pressed={variationId === v.id} onclick={() => { variationId = v.id; startAt = ''; }}>
@@ -363,29 +378,29 @@
 
 		<div class="bf__row">
 			<label class="bf__field">
-				<span>Guests</span>
+				<span>{L.guests}</span>
 				<select bind:value={extraGuests}>
 					{#each Array(service.maxExtraGuests + 1) as _, i}
 						<option value={i}>
-							{guestsLabel(i)}{i ? ` (+${money(i * service.extraGuestCents)})` : ' (included)'}
+							{guestsLabel(i)}{i ? ` (+${money(i * service.extraGuestCents)})` : ` (${L.included})`}
 						</option>
 					{/each}
 				</select>
 			</label>
 			<label class="bf__check">
 				<input type="checkbox" bind:checked={jacuzzi} />
-				<span>Hot jacuzzi <small>+{money(service.jacuzziCents)}</small></span>
+				<span>{L.hotJacuzziCheck} <small>+{money(service.jacuzziCents)}</small></span>
 			</label>
 		</div>
 
 		<div class="bf__cal">
 			<div class="bf__cal-head">
-				<button type="button" class="bf__nav" aria-label="Previous month" disabled={month <= thisMonth} onclick={() => shiftMonth(-1)}>‹</button>
+				<button type="button" class="bf__nav" aria-label={L.prevMonth} disabled={month <= thisMonth} onclick={() => shiftMonth(-1)}>‹</button>
 				<span>{monthLabel}</span>
-				<button type="button" class="bf__nav" aria-label="Next month" onclick={() => shiftMonth(1)}>›</button>
+				<button type="button" class="bf__nav" aria-label={L.nextMonth} onclick={() => shiftMonth(1)}>›</button>
 			</div>
 			<div class="bf__grid" class:bf__grid--loading={daysLoading}>
-				{#each ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as d}<span class="bf__dow">{d}</span>{/each}
+				{#each weekdays as wd}<span class="bf__dow">{wd}</span>{/each}
 				{#each grid as d}
 					{#if d}
 						<button
@@ -403,13 +418,13 @@
 			{#if daysError}
 				<p class="bf__error">{daysError}</p>
 			{:else if !daysLoading && !Object.keys(days).length}
-				<p class="bf__hint">No free times this month. <button type="button" class="bf__link" onclick={() => shiftMonth(1)}>See next month</button></p>
+				<p class="bf__hint">{L.noTimes} <button type="button" class="bf__link" onclick={() => shiftMonth(1)}>{L.nextMonthLink}</button></p>
 			{/if}
 		</div>
 
 		{#if date && days[date]}
 			<fieldset class="bf__group">
-				<legend>Start time, {dateLabel(days[date][0])}</legend>
+				<legend>{L.startTime}, {dateLabel(days[date][0])}</legend>
 				<div class="bf__chips bf__chips--times">
 					{#each days[date] as t}
 						<button type="button" class="bf__chip" aria-pressed={startAt === t} onclick={() => (startAt = t)}>{timeLabel(t)}</button>
@@ -420,61 +435,61 @@
 
 		{#if submitError}<p class="bf__error" role="alert">{submitError}</p>{/if}
 		<div class="bf__foot">
-			<p class="bf__total">Total <strong>{money(totalCents)}</strong> <small>{payWhen}</small></p>
-			<button type="button" class="btn" disabled={!startAt} onclick={() => { submitError = ''; step = 'details'; }}>Continue</button>
+			<p class="bf__total">{L.total} <strong>{money(totalCents)}</strong> <small>{payWhen}</small></p>
+			<button type="button" class="btn" disabled={!startAt} onclick={() => { submitError = ''; step = 'details'; }}>{L.continue}</button>
 		</div>
 	{:else}
 		<form class="bf__details" onsubmit={submit} bind:this={formEl}>
-			<button type="button" class="bf__link bf__back" onclick={() => (step = 'pick')}>‹ Change time</button>
+			<button type="button" class="bf__link bf__back" onclick={() => (step = 'pick')}>{L.changeTime}</button>
 			<p class="bf__summary">
 				<strong>{dateLabel(startAt)}, {timeLabel(startAt)}</strong><br />
-				{variation?.name}, {guestsLabel(extraGuests)}{jacuzzi ? ', hot jacuzzi' : ''}
+				{serviceName(variation)}, {guestsLabel(extraGuests)}{jacuzzi ? `, ${L.hotJacuzzi}` : ''}
 			</p>
 			<div class="bf__row">
-				<label class="bf__field"><span>First name</span><input required autocomplete="given-name" bind:value={givenName} /></label>
-				<label class="bf__field"><span>Last name</span><input autocomplete="family-name" bind:value={familyName} /></label>
+				<label class="bf__field"><span>{L.firstName}</span><input required autocomplete="given-name" bind:value={givenName} /></label>
+				<label class="bf__field"><span>{L.lastName}</span><input autocomplete="family-name" bind:value={familyName} /></label>
 			</div>
 			<div class="bf__row">
-				<label class="bf__field"><span>Phone</span><input required type="tel" autocomplete="tel" bind:value={phone} /></label>
-				<label class="bf__field"><span>Email <small>(optional)</small></span><input type="email" autocomplete="email" bind:value={email} /></label>
+				<label class="bf__field"><span>{L.phone}</span><input required type="tel" autocomplete="tel" bind:value={phone} /></label>
+				<label class="bf__field"><span>{L.email} <small>{L.optional}</small></span><input type="email" autocomplete="email" bind:value={email} /></label>
 			</div>
-			<label class="bf__field"><span>Anything we should know? <small>(optional)</small></span><textarea rows="2" maxlength="500" bind:value={note}></textarea></label>
+			<label class="bf__field"><span>{L.anything} <small>{L.optional}</small></span><textarea rows="2" maxlength="500" bind:value={note}></textarea></label>
 			{#if canChoose}
 				<fieldset class="bf__group bf__payopts">
-					<legend>Payment</legend>
-					<label class="bf__check"><input type="radio" name="pay" value={false} bind:group={payLater} /><span>Pay now online</span></label>
-					<label class="bf__check"><input type="radio" name="pay" value={true} bind:group={payLater} /><span>Pay at the sauna</span></label>
+					<legend>{L.payment}</legend>
+					<label class="bf__check"><input type="radio" name="pay" value={false} bind:group={payLater} /><span>{L.payNowOnline}</span></label>
+					<label class="bf__check"><input type="radio" name="pay" value={true} bind:group={payLater} /><span>{L.payAtSauna}</span></label>
 				</fieldset>
 			{/if}
 			{#if payNow}
 				<div class="bf__field bf__pay" use:squarePay>
-					<span>Pay {money(totalCents)} <small>(the full total is charged when you book)</small></span>
+					<span>{L.pay(money(totalCents))} <small>{L.chargedNote}</small></span>
 					<div class="bf__wallets" class:bf__wallets--on={hasApplePay || hasGooglePay}>
 						<button
 							type="button"
 							class="bf__apay"
 							hidden={!hasApplePay}
-							aria-label="Pay with Apple Pay"
+							aria-label={L.applePay}
 							disabled={submitting}
 							onclick={() => walletPay(applePay)}
 						></button>
 						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Google's own button inside handles keys) -->
 						<div class="bf__gpay" hidden={!hasGooglePay} onclick={() => walletPay(googlePay)}></div>
 					</div>
-					{#if hasApplePay || hasGooglePay}<p class="bf__or"><span>or pay with card</span></p>{/if}
+					{#if hasApplePay || hasGooglePay}<p class="bf__or"><span>{L.orCard}</span></p>{/if}
 					<div class="bf__card"></div>
 					{#if cardError}<p class="bf__error">{cardError}</p>{/if}
 				</div>
 			{/if}
-			<label class="bf__hp" aria-hidden="true">Website <input tabindex="-1" autocomplete="off" bind:value={website} /></label>
+			<label class="bf__hp" aria-hidden="true">{L.honeypot} <input tabindex="-1" autocomplete="off" bind:value={website} /></label>
 			{#if submitError}<p class="bf__error" role="alert">{submitError}</p>{/if}
 			<div class="bf__foot">
-				<p class="bf__total">Total <strong>{money(totalCents)}</strong> <small>{payWhen}</small></p>
+				<p class="bf__total">{L.total} <strong>{money(totalCents)}</strong> <small>{payWhen}</small></p>
 				<button class="btn" disabled={submitting || (payNow && !cardReady)}>
-					{submitting ? (payNow ? 'Paying…' : 'Booking…') : payNow ? `Pay ${money(totalCents)} and book` : 'Book'}
+					{submitting ? (payNow ? L.paying : L.booking) : payNow ? L.payAndBook(money(totalCents)) : T.book}
 				</button>
 			</div>
-			<p class="bf__fine">Please cancel or move your booking at least 24 hours before: call {site.phone}.</p>
+			<p class="bf__fine">{L.cancelNote(site.phone)}</p>
 		</form>
 	{/if}
 </div>

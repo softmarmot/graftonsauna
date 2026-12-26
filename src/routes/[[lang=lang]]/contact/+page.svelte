@@ -5,32 +5,34 @@
 	import MapEmbed from '#lib/components/MapEmbed.svelte';
 	import Hours from '#lib/components/Hours.svelte';
 	import { site, mapUrl, heroVideos } from '#lib';
+	import { t } from '#lib';
+	const c = $derived(t().contact);
 
 	// Header video, moved with the homepage parallax.
 	const hero = { ...heroVideos.lobby, fallback: asset('images/parallax-sauna.jpg') };
 </script>
 
-<Seo title="Contact" description="How to find and contact {site.name}." />
+<Seo title={c.seoTitle} description={c.seoDescription(site.name)} />
 
-<PageHero image={hero} eyebrow="Get in touch" title="Contact & directions" lead="Questions about a booking, food or a private event? We usually reply within a day." />
+<PageHero image={hero} eyebrow={c.eyebrow} title={c.title} lead={c.lead} />
 
 <section class="section">
 	<div class="container">
 		<div class="cards">
-			<a class="card c" href={site.phoneHref}><p class="eyebrow">Call</p><h3>{site.phone}</h3><p>During opening hours</p></a>
-			<a class="card c" href="mailto:{site.email}"><p class="eyebrow">Email</p><h3>{site.email}</h3><p>Bookings, food orders and anything else</p></a>
-			<a class="card c" href={mapUrl()} target="_blank" rel="noopener"><p class="eyebrow">Visit</p><h3>{site.address[0]}</h3><p>{site.address[1]} · free parking</p></a>
+			<a class="card c" href={site.phoneHref}><p class="eyebrow">{c.call}</p><h3>{site.phone}</h3><p>{c.callNote}</p></a>
+			<a class="card c" href="mailto:{site.email}"><p class="eyebrow">{c.email}</p><h3>{site.email}</h3><p>{c.emailNote}</p></a>
+			<a class="card c" href={mapUrl()} target="_blank" rel="noopener"><p class="eyebrow">{c.visit}</p><h3>{site.address[0]}</h3><p>{site.address[1]} · {c.freeParking}</p></a>
 		</div>
 		<div class="grid-2 lower">
 			<div>
-				<h2>Opening hours</h2>
+				<h2>{c.hours}</h2>
 				<Hours />
 			</div>
 			<div>
-				<h2>Finding us</h2>
+				<h2>{c.finding}</h2>
 				<p>{site.address[0]}<br />{site.address[1]}</p>
-				<p class="note">Arrive 10 minutes early so we can show you around. Your session time starts at the booked time.</p>
-				<p class="directions"><a class="btn btn--ghost" href={mapUrl()} target="_blank" rel="noopener">Get directions</a></p>
+				<p class="note">{c.note}</p>
+				<p class="directions"><a class="btn btn--ghost" href={mapUrl()} target="_blank" rel="noopener">{t().getDirections}</a></p>
 			</div>
 		</div>
 	</div>

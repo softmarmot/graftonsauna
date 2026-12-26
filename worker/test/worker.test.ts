@@ -257,9 +257,43 @@ test('honeypot silently drops bots', async () => {
 	assert.ok(!calls.some((c) => c.path === '/v2/bookings'));
 });
 
-test('rate limit after 5 bookings per connection', async () => {
-	for (let i = 0; i < 5; i++) await call('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ givenName: '' })) });
-	assert.equal((await call('/api/book', { method: 'POST', body: JSON.stringify(bookBody()) })).status, 429);
+test('form mistakes never count toward the limit', async () => {
+	for (let i = 0; i < 20; i++) await call('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ givenName: '' })) });
+	assert.equal((await call('/api/book', { method: 'POST', body: JSON.stringify(bookBody()) })).status, 200);
+});
+
+test('rate limit after 10 bookings per connection per hour', async () => {
+	slots = Array.from({ length: 12 }, (_, i) => inDays(3 + i, 15));
+	for (let i = 0; i < 10; i++) {
+		const r = await call('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ startAt: slots[0] })) });
+		assert.equal(r.status, 200);
+	}
+	const res = await call('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ startAt: slots[0] })) });
+	assert.equal(res.status, 429);
+	assert.match((await res.json()).error, /Too many bookings/);
+	// The window doesn't move with later attempts, and opens again once it's over.
+	const rec = JSON.parse(kv.m.get('rl:booked:unknown')!);
+	assert.equal(rec.n, 10);
+	kv.m.set('rl:booked:unknown', JSON.stringify({ ...rec, until: Date.now() - 1 }));
+	assert.equal((await call('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ startAt: slots[0] })) })).status, 200);
+	assert.equal(JSON.parse(kv.m.get('rl:booked:unknown')!).n, 1);
+});
+
+test('5 refused cards block more card attempts, but not the limit for bookings', async () => {
+	connectWithPayments();
+	cardError = 'CARD_DECLINED';
+	for (let i = 0; i < 5; i++) assert.equal((await callPrepaid('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ sourceId: 'cnon:bad' })) })).status, 402);
+	const res = await callPrepaid('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ sourceId: 'cnon:bad' })) });
+	assert.equal(res.status, 429);
+	assert.match((await res.json()).error, /card attempts/);
+	assert.equal(kv.m.get('rl:booked:unknown'), undefined);
+});
+
+test('limits can be changed in the Worker settings', async () => {
+	const e = { ...env(), MAX_BOOKINGS_PER_HOUR: '1' };
+	const go = () => worker.fetch(new Request('https://w.test/api/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bookBody({ startAt: slots[0] })) }), e);
+	assert.equal((await go()).status, 200);
+	assert.equal((await go()).status, 429);
 });
 
 test('not connected yet gives a friendly 503', async () => {

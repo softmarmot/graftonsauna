@@ -53,6 +53,10 @@ export interface Env {
 	 * Anything else: everyone pays at the visit.
 	 */
 	PREPAYMENT?: string;
+	/** Bookings one connection (IP) may make per hour. Default 10. */
+	MAX_BOOKINGS_PER_HOUR?: string;
+	/** Refused cards one connection may try per hour before it's blocked. Default 5. */
+	MAX_REFUSED_CARDS_PER_HOUR?: string;
 	/** Optional, for tests: defaults to https://connect.squareup.com */
 	SQUARE_BASE?: string;
 }
@@ -408,7 +412,14 @@ async function book(env: Env, req: Request) {
 	if (body.website) return { ok: true, bookingId: 'ignored' };
 
 	const ip = req.headers.get('cf-connecting-ip') ?? 'unknown';
-	await rateLimit(env, `rl:book:${ip}`, 5, 3600);
+	// Limits per connection (IP), per hour. Only real outcomes count: mistakes in the form
+	// (a missing name, a bad phone) don't, so testing the form doesn't lock anyone out.
+	//  - bookings made: stops one person filling the calendar with "Pay at the sauna" bookings
+	//  - cards refused: stops someone trying stolen card numbers one after another
+	const booked = `rl:booked:${ip}`;
+	const refused = `rl:card-refused:${ip}`;
+	await rateCheck(env, booked, num(env.MAX_BOOKINGS_PER_HOUR, 10), 'Too many bookings from this connection. Please call us.');
+	await rateCheck(env, refused, num(env.MAX_REFUSED_CARDS_PER_HOUR, 5), 'Too many card attempts from this connection. Please call us.');
 
 	const variation = (await loadVariations(env)).find((v) => v.id === body.variationId);
 	if (!variation) throw new HttpError(400, 'Please pick a session length.');
@@ -494,6 +505,9 @@ async function book(env: Env, req: Request) {
 				customerId,
 				email,
 				note: `${variation.name}, ${localDate(new Date(slot.start_at), env.TIMEZONE)} ${givenName} ${familyName}`.trim(),
+			}).catch(async (e) => {
+				if (e instanceof HttpError && e.status === 402) await rateBump(env, refused, 3600);
+				throw e;
 			})
 		: null;
 
@@ -530,6 +544,7 @@ async function book(env: Env, req: Request) {
 			throw new HttpError(402, 'The payment did not go through, so nothing was booked. Please try again or call us.');
 		}
 	}
+	await rateBump(env, booked, 3600);
 	await cacheDelete(`avail/${variation.id}/${localDate(startAt, env.TIMEZONE).slice(0, 7)}`);
 	return { ok: true, bookingId: data.booking?.id, startAt: slot.start_at, totalCents, paid: !!payment, receiptUrl };
 }
@@ -724,11 +739,24 @@ async function square(env: Env, method: string, path: string, body?: Json): Prom
 	return data;
 }
 
-async function rateLimit(env: Env, key: string, max: number, windowSec: number) {
-	const n = Number((await env.TOKENS.get(key)) ?? 0);
-	if (n >= max) throw new HttpError(429, 'Too many bookings from this connection. Please call us.');
+async function rateCheck(env: Env, key: string, max: number, message: string) {
+	const prev = JSON.parse((await env.TOKENS.get(key)) ?? '{}');
+	const n = prev.until > Date.now() ? Number(prev.n ?? 0) : 0;
+	if (n >= max) throw new HttpError(429, message);
+}
+
+/** Counts one event. The window starts at the first event and isn't pushed back by later ones. */
+async function rateBump(env: Env, key: string, windowSec: number) {
+	const now = Date.now();
+	const prev = JSON.parse((await env.TOKENS.get(key)) ?? '{}');
+	const fresh = !prev.until || prev.until <= now;
+	const until = fresh ? now + windowSec * 1000 : prev.until;
+	const n = fresh ? 1 : (prev.n ?? 0) + 1;
 	// KV allows 1,000 writes a day on the free plan: never fail a booking over the counter.
-	await env.TOKENS.put(key, String(n + 1), { expirationTtl: windowSec }).catch((e) => console.warn('rate limit write failed', e));
+	// KV's own expiry needs at least 60 seconds.
+	await env.TOKENS.put(key, JSON.stringify({ n, until }), { expirationTtl: Math.max(60, Math.ceil((until - now) / 1000)) }).catch((e) =>
+		console.warn('rate limit write failed', e),
+	);
 }
 
 // Short-lived caches use Cloudflare's edge cache, which is free and unlimited, not KV

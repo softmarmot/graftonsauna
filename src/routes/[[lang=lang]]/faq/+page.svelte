@@ -2,25 +2,27 @@
 	import { asset } from '$app/paths';
 	import Seo from '#lib/components/Seo.svelte';
 	import PageHero from '#lib/components/PageHero.svelte';
-	import { faqs, heroVideos } from '#lib';
-	import { site } from '#lib';
+	import { heroVideos, pricing, site } from '#lib';
+	import { t } from '#lib';
+	const f = $derived(t().faq);
+	const faqs = $derived(f.items(pricing, site));
 
 	// Header video, moved with the homepage parallax.
 	const hero = { ...heroVideos.feetOnWall, fallback: asset('images/parallax-sauna.jpg') };
 </script>
 
-<Seo title="FAQ" description="Answers to common questions about visiting the sauna." />
+<Seo title={f.seoTitle} description={f.seoDescription} />
 
-<PageHero image={hero} eyebrow="Good to know" title="Frequently asked questions">
-	<p class="lead">Can’t find your answer? Call <a href={site.phoneHref}>{site.phone}</a> or email <a href="mailto:{site.email}">{site.email}</a>.</p>
+<PageHero image={hero} eyebrow={f.eyebrow} title={f.title}>
+	<p class="lead">{f.leadBefore} <a href={site.phoneHref}>{site.phone}</a> {f.leadOr} <a href="mailto:{site.email}">{site.email}</a>.</p>
 </PageHero>
 
 <section class="section">
 	<div class="container narrow faq">
-		{#each faqs as f, i}
+		{#each faqs as q, i}
 			<details open={i === 0}>
-				<summary>{f.q}</summary>
-				<p>{f.a}</p>
+				<summary>{q.q}</summary>
+				<p>{q.a}</p>
 			</details>
 		{/each}
 	</div>

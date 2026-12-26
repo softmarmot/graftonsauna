@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { site } from '#lib';
+	import { t, hoursText } from '#lib';
+	const rows = $derived(hoursText(site.hours, t()));
 </script>
 
 <ul class="hours">
-	{#each site.hours as h}
+	{#each rows as h}
 		<li><span>{h.days}</span><span>{h.time}</span></li>
 	{/each}
 </ul>

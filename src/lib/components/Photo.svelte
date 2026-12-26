@@ -3,6 +3,7 @@
 	placeholder with a caption describing the shot. Pass `src` for a real image.
 -->
 <script lang="ts">
+	import { t } from '#lib';
 	type Tone = 'wood' | 'steam' | 'water' | 'ember' | 'forest';
 	let {
 		label,
@@ -32,7 +33,7 @@
 	</div>
 {:else}
 	<div class="photo photo--ph photo--{tone} {cls}" style:aspect-ratio={ratio} role="img" aria-label={label}>
-		<span class="photo__label">Photo · {label}</span>
+		<span class="photo__label">{t().photo} · {label}</span>
 	</div>
 {/if}
 

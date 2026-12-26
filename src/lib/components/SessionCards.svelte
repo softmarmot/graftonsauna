@@ -1,12 +1,14 @@
 <script lang="ts">
-	import { buildSessions, pricing, bookHref, bookAttrs } from '#lib';
-	const sessions = $derived(buildSessions(pricing));
+	import { pricing, bookHref, bookAttrs } from '#lib';
+	import { t } from '#lib';
+	const d = $derived(t().sessions);
+	const sessions = $derived(d.build(pricing));
 </script>
 
 <div class="grid-3">
 	{#each sessions as s}
 		<article class="card session" class:session--featured={s.featured}>
-			{#if s.featured}<span class="session__badge">Most booked</span>{/if}
+			{#if s.featured}<span class="session__badge">{d.mostBooked}</span>{/if}
 			<p class="eyebrow">{s.guests}</p>
 			<h3>{s.name}</h3>
 			<p class="price">${s.price} <small>/ {s.unit}</small></p>
@@ -15,7 +17,7 @@
 			<ul class="session__list">
 				{#each s.includes as i}<li>{i}</li>{/each}
 			</ul>
-			<a class="btn" class:btn--ghost={!s.featured} href={bookHref} {...bookAttrs}>Book {s.name}</a>
+			<a class="btn" class:btn--ghost={!s.featured} href={bookHref} {...bookAttrs}>{d.book(s.name)}</a>
 		</article>
 	{/each}
 </div>

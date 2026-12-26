@@ -8,7 +8,6 @@
 export const site = $state({
   name: 'Grafton Sauna',
   wordmark: 'GRAFTON',
-  tagline: 'Hot sauna, cold water, good company.',
   phone: '(216) 704-8163',
   phoneHref: 'tel:+12167048163',
   email: 'graftonsauna@gmail.com',
@@ -21,14 +20,17 @@ export const site = $state({
   // Empty hides the icon. Square's location profile has none set yet.
   instagram: '',
   facebook: '',
+  // Days run Monday (0) to Sunday (6); times are 24-hour "HH:MM". Shown in each language
+  // by hoursText() in src/lib/i18n.
   hours: [
-    { days: 'Mon', time: 'Closed' },
-    { days: 'Tue – Sun', time: '1:00 pm – 11:00 pm' },
+    { from: 0, to: 0, periods: [] as { open: string; close: string }[] },
+    { from: 1, to: 6, periods: [{ open: '13:00', close: '23:00' }] },
   ],
 });
 
 // The "Private sauna" service in Square: lengths and prices, the "Extra guests" and
-// "Hot jacuzzi" add-ons, and the service description.
+// "Hot jacuzzi" add-ons, and the service description (English, from Square; other
+// languages show their own text, see serviceDescription in src/lib/i18n).
 export const pricing = $state({
   lengths: [
     { hours: 2, price: 250 },
@@ -124,11 +126,12 @@ export const bookHref = booking.form || booking.serviceUrl || booking.widgetScri
 /** Link attributes for "Book" buttons: Square's page opens in a new tab so the site stays open. */
 export const bookAttrs: Record<string, string> = bookHref.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {};
 
+// Labels are in each language's texts (src/lib/i18n), under nav.
 export const nav = [
-  { href: '/', label: 'Home' },
-  { href: '/about', label: 'About' },
-  { href: '/services', label: 'Services' },
-  { href: '/menu', label: 'Menu' },
-  { href: '/faq', label: 'FAQ' },
-  { href: '/contact', label: 'Contact' },
+  { href: '/', key: 'home' },
+  { href: '/about', key: 'about' },
+  { href: '/services', key: 'services' },
+  { href: '/menu', key: 'menu' },
+  { href: '/faq', key: 'faq' },
+  { href: '/contact', key: 'contact' },
 ] as const;

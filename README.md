@@ -29,7 +29,7 @@ Every page ends with the booking section (`#book`).
 ## Where to change things
 
 - **Business details, hours, prices, map location:** come from Square. The browser loads them live through the booking server (`src/lib/square.ts`); `src/lib/site.svelte.ts` holds the snapshot shown before that loads, plus nav and booking links
-- **Sessions, menu dishes, FAQ, testimonials:** `src/lib/data.ts`
+- **All page texts (sessions, menu dishes, FAQ, testimonials, booking form):** `src/lib/i18n/en.ts`, with the same texts in Ukrainian (`uk.ts`, pages under `/uk`) and Russian (`ru.ts`, under `/ru`). Change a text in all three files.
 - **Colours and fonts:** `src/app.css` (`:root` tokens)
 - **Logo (concept #1, roof + steam):** `src/lib/components/Logo.svelte`
 - **Photos:** pass `src={asset("images/...")}` (from `$app/paths`) to `<Photo>` and put the files in `static/images/`

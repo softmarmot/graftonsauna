@@ -7,15 +7,24 @@
 	import '@fontsource/cormorant-garamond/latin-600.css';
 	import '@fontsource/jost/latin-400.css';
 	import '@fontsource/jost/latin-500.css';
+	// Cyrillic for the Ukrainian and Russian pages. Browsers download these only when a page
+	// uses Cyrillic letters (unicode-range). The Marcellus logo font has no Cyrillic, but the
+	// wordmark stays in Latin letters.
+	import '@fontsource/cormorant-garamond/cyrillic-400.css';
+	import '@fontsource/cormorant-garamond/cyrillic-400-italic.css';
+	import '@fontsource/cormorant-garamond/cyrillic-500.css';
+	import '@fontsource/cormorant-garamond/cyrillic-600.css';
+	import '@fontsource/jost/cyrillic-400.css';
+	import '@fontsource/jost/cyrillic-500.css';
 	import '@fontsource/marcellus/latin-400.css';
 	import '../app.css';
 	import { page } from '$app/state';
 	import { onNavigate } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import Logo from '#lib/components/Logo.svelte';
 	import BookingSlot from '#lib/components/BookingSlot.svelte';
 	import { onMount } from 'svelte';
 	import { site, nav, booking, bookHref, bookAttrs, mapUrl, reveal, loadSquare } from '#lib';
+	import { t, lang, languages, href, plainPath, hoursText, type Lang } from '#lib';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -25,8 +34,15 @@
 		if (booking.form) loadSquare();
 	});
 	const year = new Date().getFullYear();
-	const current = $derived(page.url.pathname.replace(/\/$/, ''));
-	const isCurrent = (href: string) => current === href.replace(/\/$/, '');
+	const d = $derived(t());
+	const path = $derived(plainPath(page.url.pathname));
+	const isCurrent = (href: string) => path.replace(/\/$/, '') === href.replace(/\/$/, '');
+	const codeOf = (prefix: string) => (prefix || 'en') as Lang;
+	// Pre-rendered pages carry <html lang> already (hooks.server.ts); keep it right when the
+	// visitor switches language without a full page load.
+	$effect(() => {
+		document.documentElement.lang = d.htmlLang;
+	});
 
 	// Header picks up a soft shadow once the page scrolls under it.
 	let scrolled = $state(false);
@@ -50,21 +66,40 @@
 	});
 </script>
 
-<div class="demo-note">Preview site. Photos are placeholders.</div>
+<div class="demo-note">{d.demoNote}</div>
+
+<!-- Language switcher: English, Ukrainian, Russian. Keeps the visitor on the same page. -->
+{#snippet switcher(cls: string)}
+	<nav class="header__langs {cls}" aria-label={d.languageLabel}>
+		{#each languages as l}
+			<a
+				href={href(path, codeOf(l.prefix))}
+				hreflang={l.htmlLang}
+				lang={l.htmlLang}
+				title={l.name}
+				aria-current={codeOf(l.prefix) === lang() ? 'true' : undefined}
+				data-sveltekit-noscroll
+				onclick={() => (open = false)}
+			>{l.short}</a>
+		{/each}
+	</nav>
+{/snippet}
 
 <header class="header" class:is-open={open} class:is-scrolled={scrolled}>
 	<div class="container header__inner">
-		<a href={resolve('/')} class="header__logo" onclick={() => (open = false)}><Logo /></a>
+		<a href={href('/')} class="header__logo" onclick={() => (open = false)}><Logo /></a>
 		<nav class="header__nav" id="site-nav" aria-label="Main">
 			{#each nav as item}
-				<a href={resolve(item.href)} aria-current={isCurrent(resolve(item.href)) ? 'page' : undefined} onclick={() => (open = false)}>{item.label}</a>
+				<a href={href(item.href)} aria-current={isCurrent(item.href) ? 'page' : undefined} onclick={() => (open = false)}>{d.nav[item.key]}</a>
 			{/each}
 			<a class="header__phone header__phone--mobile" href={site.phoneHref}>{site.phone}</a>
+			{@render switcher('header__langs--mobile')}
 		</nav>
 		<div class="header__actions">
 			<a class="header__phone" href={site.phoneHref}>{site.phone}</a>
-			<a class="btn" href={bookHref} {...bookAttrs}>Book now</a>
-			<button class="header__toggle" aria-controls="site-nav" aria-expanded={open} aria-label="Menu" onclick={() => (open = !open)}>
+			{@render switcher('header__langs--desktop')}
+			<a class="btn" href={bookHref} {...bookAttrs}>{d.bookNow}</a>
+			<button class="header__toggle" aria-controls="site-nav" aria-expanded={open} aria-label={d.menuButton} onclick={() => (open = !open)}>
 				<span></span><span></span><span></span>
 			</button>
 		</div>
@@ -80,7 +115,7 @@
 	<div class="container footer__grid">
 		<div>
 			<Logo tone="light" />
-			<p class="footer__tag">{site.tagline}</p>
+			<p class="footer__tag">{d.tagline}</p>
 			{#if site.instagram || site.facebook}
 			<div class="footer__social">
 				{#if site.instagram}<a href={site.instagram} aria-label="Instagram"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg></a>{/if}
@@ -89,29 +124,29 @@
 			{/if}
 		</div>
 		<div>
-			<h4>Visit</h4>
+			<h4>{d.footer.visit}</h4>
 			<p>{site.address[0]}<br />{site.address[1]}</p>
-			<a href={mapUrl()} target="_blank" rel="noopener">Get directions →</a>
+			<a href={mapUrl()} target="_blank" rel="noopener">{d.footer.directions}</a>
 		</div>
 		<div>
-			<h4>Hours</h4>
+			<h4>{d.footer.hours}</h4>
 			<ul class="footer__hours">
-				{#each site.hours as h}<li><span>{h.days}</span><span>{h.time}</span></li>{/each}
+				{#each hoursText(site.hours, d) as h}<li><span>{h.days}</span><span>{h.time}</span></li>{/each}
 			</ul>
 		</div>
 		<div>
-			<h4>Contact</h4>
+			<h4>{d.footer.contact}</h4>
 			<p><a href={site.phoneHref}>{site.phone}</a><br /><a href="mailto:{site.email}">{site.email}</a></p>
-			<h4>Explore</h4>
+			<h4>{d.footer.explore}</h4>
 			<p class="footer__links">
-				{#each nav.slice(1) as n}<a href={resolve(n.href)}>{n.label}</a>{/each}
+				{#each nav.slice(1) as n}<a href={href(n.href)}>{d.nav[n.key]}</a>{/each}
 			</p>
 		</div>
 	</div>
 	<div class="container footer__bottom">
-		<span>© {year} {site.name}. All rights reserved.</span>
-		<span>Payments by Square: Visa · Mastercard · Amex · Apple Pay · Google Pay</span>
-		<span>Developed by <a href={site.credit.url} target="_blank" rel="noopener">{site.credit.name}</a></span>
+		<span>{d.footer.rights(year, site.name)}</span>
+		<span>{d.footer.payments}</span>
+		<span>{d.footer.developedBy} <a href={site.credit.url} target="_blank" rel="noopener">{site.credit.name}</a></span>
 	</div>
 </footer>
 
@@ -134,7 +169,15 @@
 	.header__toggle { display: none; background: none; border: 0; width: 40px; height: 40px; padding: 8px; cursor: pointer; }
 	.header__toggle span { display: block; height: 2px; background: var(--green); margin: 5px 0; transition: transform 0.2s, opacity 0.2s; }
 
+	.header__langs { display: flex; gap: 2px; }
+	.header__langs a { text-decoration: none; font-size: 0.72rem; letter-spacing: 0.12em; color: var(--muted); padding: 6px 6px; border-radius: 4px; }
+	.header__langs a:hover { color: var(--green); }
+	.header__langs a[aria-current='true'] { color: var(--green); font-weight: 500; box-shadow: inset 0 -1.5px 0 var(--wood); border-radius: 0; }
+	.header__nav .header__langs--mobile { display: none; }
+
 	@media (max-width: 1180px) { .header__actions .header__phone { display: none; } }
+	/* Ukrainian and Russian menu labels are longer: tighten the menu before it wraps. */
+	@media (max-width: 1280px) { .header__nav { gap: 18px; } .header__nav a { letter-spacing: 0.1em; } }
 	@media (max-width: 980px) {
 		.header__toggle { display: block; }
 		.header__nav { position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; gap: 0; padding: 8px 20px 20px; background: var(--paper); border-bottom: 1px solid var(--line); display: none; }
@@ -142,6 +185,10 @@
 		.header__nav a { padding: 14px 0; border-bottom: 1px solid var(--line); }
 		.header__nav a::after { display: none; }
 		.header__nav .header__phone--mobile { display: block; color: var(--green); }
+		.header__nav .header__langs--mobile { display: flex; gap: 8px; padding-top: 14px; }
+		.header__nav .header__langs--mobile a { border-bottom: 0; padding: 8px 12px; font-size: 0.85rem; border: 1px solid var(--line); border-radius: 4px; box-shadow: none; }
+		.header__nav .header__langs--mobile a[aria-current='true'] { background: var(--green); color: var(--cream); border-color: var(--green); }
+		.header__actions .header__langs--desktop { display: none; }
 		.header__actions { margin-left: auto; }
 		.is-open .header__toggle span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
 		.is-open .header__toggle span:nth-child(2) { opacity: 0; }

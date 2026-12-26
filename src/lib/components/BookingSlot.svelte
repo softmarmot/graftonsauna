@@ -8,11 +8,10 @@
 -->
 <script lang="ts">
 	import { booking, site } from '#lib';
+	import { t } from '#lib';
 	import BookingForm from './BookingForm.svelte';
-	let {
-		title = 'Book your session',
-		intro = 'Pick a date, a time and how long you want the room. Square sends a confirmation by email and a reminder by text before you arrive.'
-	}: { title?: string; intro?: string } = $props();
+	let { title, intro }: { title?: string; intro?: string } = $props();
+	const d = $derived(t().slot);
 
 	const widgetDoc = booking.widgetScriptSrc
 		? `<!doctype html><html><body style="margin:0"><script src="${booking.widgetScriptSrc}"><\/script></body></html>`
@@ -22,26 +21,26 @@
 <section class="section section--dark" id="book">
 	<div class="container booking">
 		<div class="booking__text">
-			<p class="eyebrow eyebrow--light">Reservations</p>
-			<h2>{title}</h2>
-			<p>{intro}</p>
+			<p class="eyebrow eyebrow--light">{d.eyebrow}</p>
+			<h2>{title ?? d.title}</h2>
+			<p>{intro ?? d.intro}</p>
 			<p class="booking__help">
-				Booking for a group bigger than 8 or a private event? Call
-				<a href={site.phoneHref}>{site.phone}</a> or email <a href="mailto:{site.email}">{site.email}</a>.
+				{d.help(8)}
+				<a href={site.phoneHref}>{site.phone}</a> {d.helpOr} <a href="mailto:{site.email}">{site.email}</a>.
 			</p>
 			<div class="btn-row">
 				{#if booking.bookingUrl && booking.form}
 					<!-- Second way to book, next to our own form (Mykyta, Dec 25 2026). -->
-					<a class="btn btn--light" href={booking.bookingUrl} target="_blank" rel="noopener">Book on Square</a>
+					<a class="btn btn--light" href={booking.bookingUrl} target="_blank" rel="noopener">{d.bookOnSquare}</a>
 				{:else if booking.bookingUrl && (booking.serviceUrl || widgetDoc)}
-					<a class="btn btn--light" href={booking.bookingUrl} target="_blank" rel="noopener">Open booking page</a>
+					<a class="btn btn--light" href={booking.bookingUrl} target="_blank" rel="noopener">{d.openBookingPage}</a>
 				{/if}
 				{#if booking.giftCardUrl}
 					<a class="btn btn--ghost-light" href={booking.giftCardUrl}>Buy a gift card</a>
 				{/if}
 			</div>
 			{#if booking.bookingUrl && booking.form}
-				<p class="booking__alt">Prefer Square? "Book on Square" opens Square's own booking page in a new tab. The full price is paid by card there when you book.</p>
+				<p class="booking__alt">{d.alt}</p>
 			{/if}
 		</div>
 		<div class="booking__widget">
@@ -51,28 +50,25 @@
 				<iframe
 					class="booking__frame"
 					src={booking.serviceUrl}
-					title="Book a session"
+					title={d.frameTitle}
 					width="100%"
 				></iframe>
 			{:else if widgetDoc}
 				<iframe
 					srcdoc={widgetDoc}
-					title="Book a session"
+					title={d.frameTitle}
 					width="100%"
 					height="820"
 					sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-top-navigation-by-user-activation"
 				></iframe>
 			{:else if booking.bookingUrl}
 				<div class="booking__card">
-					<p class="booking__card-title">Reserve the room</p>
+					<p class="booking__card-title">{d.cardTitle}</p>
 					<ol class="booking__steps">
-						<li>Pick how long you want the room</li>
-						<li>Add extra guests or the hot jacuzzi</li>
-						<li>Choose a free date and time</li>
-						<li>Leave your name and phone, and you're booked</li>
+						{#each d.steps as step}<li>{step}</li>{/each}
 					</ol>
-					<a class="btn booking__cta" href={booking.bookingUrl} target="_blank" rel="noopener">Book a session</a>
-					<p class="booking__note">Opens our booking page, powered by Square, in a new tab. Paid in full when you book.</p>
+					<a class="btn booking__cta" href={booking.bookingUrl} target="_blank" rel="noopener">{d.cardButton}</a>
+					<p class="booking__note">{d.cardNote}</p>
 				</div>
 			{:else}
 				<div class="booking__ph">

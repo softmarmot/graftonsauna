@@ -9,7 +9,8 @@
 -->
 <script lang="ts">
 	import { booking, site } from '#lib';
-	import { t, serverMessage } from '#lib';
+	import { t, serverMessage, href, waiverVersion } from '#lib';
+	import Waiver from './Waiver.svelte';
 
 	type Variation = { id: string; name: string; minutes: number; priceCents: number };
 	type Service = {
@@ -62,6 +63,10 @@
 	let hasApplePay = $state(false);
 	let formEl = $state<HTMLFormElement | null>(null);
 	let payLater = $state(false); // "Pay at the sauna", when the guest may choose
+	// The waiver is required: "I agree" can only be ticked once the guest has scrolled to the
+	// end of it (or opened it on its own page). The server refuses bookings without it.
+	let waiverRead = $state(false);
+	let waiverAgreed = $state(false);
 
 	const tz = $derived(service?.timezone ?? 'America/New_York');
 	const variation = $derived(service?.variations.find((v) => v.id === variationId));
@@ -241,6 +246,24 @@
 		};
 	}
 
+	/** Marks the waiver as read once its box is scrolled to the end (or needs no scrolling). */
+	function waiverBox(node: HTMLElement) {
+		const check = () => {
+			if (node.scrollTop + node.clientHeight >= node.scrollHeight - 24) waiverRead = true;
+		};
+		check();
+		node.addEventListener('scroll', check, { passive: true });
+		return { destroy: () => node.removeEventListener('scroll', check) };
+	}
+
+	/** The checkbox is disabled until read, so the browser's own "required" check skips it. */
+	function waiverOk() {
+		if (waiverRead && waiverAgreed) return true;
+		submitError = L.waiverMissing;
+		document.querySelector('.bf__waiver')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+		return false;
+	}
+
 	/** Card -> one-time token. Square may show the bank's check (3-D Secure) here. */
 	async function cardToken(): Promise<string | null> {
 		if (!card) throw new Error(L.cardStillLoading);
@@ -259,8 +282,9 @@
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
-		submitting = true;
 		submitError = '';
+		if (!waiverOk()) return;
+		submitting = true;
 		let sourceId: string | undefined;
 		if (payNow) {
 			const token = await cardToken().catch((err) => ((submitError = say(err?.message, L.checkCard)), null));
@@ -276,7 +300,7 @@
 	 */
 	function walletPay(method: any) {
 		submitError = '';
-		if (!method || submitting || !formEl?.reportValidity()) return;
+		if (!method || submitting || !formEl?.reportValidity() || !waiverOk()) return;
 		submitting = true;
 		const pending = method.tokenize();
 		pending
@@ -298,7 +322,7 @@
 			const r = await fetch(`${api}/api/book`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ variationId, startAt, extraGuests, jacuzzi, givenName, familyName, phone, email, note, website, sourceId, payAtVisit: !payNow }),
+				body: JSON.stringify({ variationId, startAt, extraGuests, jacuzzi, givenName, familyName, phone, email, note, website, sourceId, payAtVisit: !payNow, waiverAccepted: waiverAgreed, waiverVersion }),
 			});
 			const d = await r.json();
 			if (!r.ok) {
@@ -328,6 +352,7 @@
 		date = '';
 		note = '';
 		payLater = false;
+		waiverRead = waiverAgreed = false;
 		const m = month;
 		month = '';
 		queueMicrotask(() => (month = m));
@@ -454,6 +479,21 @@
 				<label class="bf__field"><span>{L.email} <small>{L.optional}</small></span><input type="email" autocomplete="email" bind:value={email} /></label>
 			</div>
 			<label class="bf__field"><span>{L.anything} <small>{L.optional}</small></span><textarea rows="2" maxlength="500" bind:value={note}></textarea></label>
+			<div class="bf__field bf__waiver">
+				<span>{L.waiver} <small>{L.waiverRequired}</small></span>
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex (scrollable text must be reachable by keyboard) -->
+				<div class="bf__waiver-text" tabindex="0" role="region" aria-label={T.waiver.title} use:waiverBox>
+					<Waiver />
+				</div>
+				<p class="bf__waiver-links">
+					{#if !waiverRead}{L.waiverScroll}{/if}
+					<a href={href('/waiver')} target="_blank" rel="noopener" onclick={() => (waiverRead = true)}>{T.waiver.openPage}</a>
+				</p>
+				<label class="bf__check" class:bf__check--off={!waiverRead}>
+					<input type="checkbox" required disabled={!waiverRead} bind:checked={waiverAgreed} onchange={() => { if (submitError === L.waiverMissing) submitError = ''; }} />
+					<span>{L.waiverAgree}</span>
+				</label>
+			</div>
 			{#if canChoose}
 				<fieldset class="bf__group bf__payopts">
 					<legend>{L.payment}</legend>
@@ -547,6 +587,14 @@
 	.bf__error { color: #9b2c1f !important; font-size: 0.95rem; }
 	.bf__summary { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; color: var(--green) !important; }
 	.bf__pay { margin-bottom: 14px; }
+	.bf__waiver { margin-bottom: 14px; }
+	.bf__waiver-text {
+		max-height: 220px; overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+		padding: 12px 14px; font-size: 0.9rem; line-height: 1.5; margin-bottom: 6px; text-transform: none; letter-spacing: 0;
+	}
+	.bf__waiver-text:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+	.bf__waiver-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 0.85rem; color: var(--muted) !important; margin: 0 0 8px; }
+	.bf__check--off { opacity: 0.55; cursor: not-allowed; }
 	.bf__payopts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 	.bf__payopts legend { grid-column: 1 / -1; }
 	@media (max-width: 600px) { .bf__payopts { grid-template-columns: 1fr; } }

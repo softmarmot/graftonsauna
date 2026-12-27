@@ -402,6 +402,10 @@ interface BookingRequest {
 	sourceId?: string;
 	/** With PREPAYMENT = "choice": the guest picked "Pay at the sauna". */
 	payAtVisit?: boolean;
+	/** The guest ticked "I agree" under the waiver. Required. */
+	waiverAccepted?: boolean;
+	/** Which waiver text they agreed to (src/lib/waiver.ts), e.g. "2026-12-27". */
+	waiverVersion?: string;
 	/** Honeypot: real people never fill it in. */
 	website?: string;
 }
@@ -438,6 +442,12 @@ async function book(env: Env, req: Request) {
 	if (!givenName) throw new HttpError(400, 'Please enter your name.');
 	if (!phone) throw new HttpError(400, 'Please enter a valid phone number.');
 	if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, 'Please check your email address.');
+	// The waiver is required (the form won't send without it, this stops anyone skipping it).
+	const waiverVersion = clean(body.waiverVersion, 20);
+	if (body.waiverAccepted !== true || !/^\d{4}-\d{2}-\d{2}$/.test(waiverVersion)) {
+		throw new HttpError(400, 'Please read and agree to the waiver.');
+	}
+	const waiverAt = new Date();
 	const mode = payMode(env);
 	const canPay = mode !== 'none' && (await canTakePayments(env));
 	if (mode === 'full' && !canPay) throw new HttpError(503, RECONNECT);
@@ -461,6 +471,8 @@ async function book(env: Env, req: Request) {
 	// emails can't know about our payment and will still say "Payment due at appointment".
 	const customerNote = [
 		payNow ? `PAID ONLINE: ${money(totalCents)} by card. Nothing to pay at the visit.` : `NOT PAID. Total to pay at the visit: ${money(totalCents)}`,
+		// Shown in Square so staff can see the guest agreed. The full record is kept in KV.
+		`WAIVER AGREED online (version ${waiverVersion}) on ${localDateTime(waiverAt, env.TIMEZONE)}, for the whole group`,
 		extraGuests
 			? `Guests: ${included + extraGuests} (${included} included + ${extraGuests} extra, ${money(extraCents)})`
 			: `Guests: 1–${included} (included)`,
@@ -545,6 +557,23 @@ async function book(env: Env, req: Request) {
 		}
 	}
 	await rateBump(env, booked, 3600);
+	// Proof of agreement, kept for 3 years: who, when, from where and which version.
+	await env.TOKENS.put(
+		`waiver:${data.booking?.id}`,
+		JSON.stringify({
+			bookingId: data.booking?.id,
+			version: waiverVersion,
+			agreedAt: waiverAt.toISOString(),
+			name: `${givenName} ${familyName}`.trim(),
+			phone,
+			email,
+			customerId,
+			sessionStart: slot.start_at,
+			ip,
+			userAgent: req.headers.get('user-agent') ?? '',
+		}),
+		{ expirationTtl: 3 * 365 * 86400 },
+	).catch((e) => console.error('Saving the waiver record failed', data.booking?.id, e));
 	await cacheDelete(`avail/${variation.id}/${localDate(startAt, env.TIMEZONE).slice(0, 7)}`);
 	return { ok: true, bookingId: data.booking?.id, startAt: slot.start_at, totalCents, paid: !!payment, receiptUrl };
 }
@@ -840,6 +869,12 @@ export function normalizePhone(raw: string): string {
 }
 
 /** YYYY-MM-DD of an instant in the given time zone. */
+/** "Dec 27, 2026, 12:05 AM EST" in the sauna's time zone. */
+export function localDateTime(d: Date, timeZone: string): string {
+	const zone = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'short' }).formatToParts(d).find((p) => p.type === 'timeZoneName')?.value;
+	return `${new Intl.DateTimeFormat('en-US', { timeZone, dateStyle: 'medium', timeStyle: 'short' }).format(d)}${zone ? ` ${zone}` : ''}`;
+}
+
 export function localDate(d: Date, timeZone: string): string {
 	return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 }

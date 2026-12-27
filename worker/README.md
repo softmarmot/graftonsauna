@@ -56,3 +56,16 @@ That file also holds the location, the service, the time zone and the sites allo
 ## Tests
 
 `npm test` (Node 22, no install needed) runs the Worker against a fake Square.
+
+## Waiver
+
+Every booking needs the guest to tick "I agree" under the waiver (text in `src/lib/i18n/*.ts`,
+version in `src/lib/waiver.ts`). The Worker refuses bookings without it, then:
+
+- writes `WAIVER AGREED online (version 2026-12-27) on Dec 27, 2026, 1:05 AM EST, for the whole group`
+  into the booking's note, so staff see it on the appointment in Square;
+- keeps a fuller record in KV for 3 years under `waiver:<Square booking id>` (name, phone, email,
+  time, version, IP and browser). Look one up with
+  `npx wrangler kv key get --binding TOKENS "waiver:<booking id>" --remote`.
+
+When the waiver's wording changes, change `waiverVersion` too.

@@ -135,7 +135,7 @@ const call = (path: string, init?: RequestInit) =>
 
 const bookBody = (over: Record<string, unknown> = {}) => ({
 	variationId: 'V2', startAt: slots[0], extraGuests: 2, jacuzzi: true,
-	givenName: 'Ann', familyName: 'Lee', phone: '(555) 555-0100', email: 'ann@example.com', note: 'Birthday', ...over,
+	givenName: 'Ann', familyName: 'Lee', phone: '(555) 555-0100', email: 'ann@example.com', note: 'Birthday', waiverAccepted: true, waiverVersion: '2026-12-27', ...over,
 });
 
 test('service lists bookable lengths sorted, with add-on prices and CORS', async () => {
@@ -209,6 +209,12 @@ test('booking reuses the customer and writes add-ons into the note', async () =>
 	assert.match(create.body.booking.customer_note, /Hot jacuzzi: yes, \$60/);
 	assert.match(create.body.booking.customer_note, /Total to pay at the visit: \$410/);
 	assert.match(create.body.booking.customer_note, /Note: Birthday/);
+	assert.match(create.body.booking.customer_note, /\nWAIVER AGREED online \(version 2026-12-27\) on \w{3} \d+, \d{4}, \d+:\d\d [AP]M E[SD]T, for the whole group\n/);
+	const rec = JSON.parse(kv.m.get(`waiver:${d.bookingId}`)!);
+	assert.equal(rec.version, '2026-12-27');
+	assert.equal(rec.phone, '+15555550100');
+	assert.equal(rec.name, 'Ann Lee');
+	assert.ok(rec.agreedAt);
 	assert.ok(!calls.some((c) => c.path === '/v2/customers'));
 	assert.equal(create.auth, 'Bearer AT');
 });
@@ -472,4 +478,13 @@ test('choice: before Square is reconnected, everyone pays at the visit', async (
 	const res = await callChoice('/api/book', { method: 'POST', body: JSON.stringify(bookBody({ payAtVisit: true })) });
 	assert.equal(res.status, 200);
 	assert.deepEqual(paths(), ['/v2/bookings']);
+});
+
+test('booking without agreeing to the waiver is refused', async () => {
+	for (const over of [{ waiverAccepted: false }, { waiverAccepted: undefined }, { waiverVersion: '' }, { waiverAccepted: 'yes' }]) {
+		const res = await call('/api/book', { method: 'POST', body: JSON.stringify(bookBody(over)) });
+		assert.equal(res.status, 400);
+		assert.equal((await res.json()).error, 'Please read and agree to the waiver.');
+	}
+	assert.ok(!calls.some((c) => c.path === '/v2/bookings'));
 });

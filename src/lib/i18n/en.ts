@@ -322,6 +322,78 @@ export const en = {
 		cardNote: 'Opens our booking page, powered by Square, in a new tab. Paid in full when you book.',
 	},
 
+	/**
+	 * Waiver and release of liability. Shown inside the booking form (the guest must scroll to
+	 * the end and tick "I agree") and on its own page, /waiver. The English text is the one that
+	 * counts: the other languages are translations. When the wording changes, change
+	 * waiverVersion in src/lib/waiver.ts too, so each booking records which text was agreed.
+	 */
+	waiver: {
+		seoTitle: 'Waiver',
+		seoDescription: 'The waiver and release of liability every guest agrees to when booking the sauna.',
+		eyebrow: 'Before you book',
+		title: 'Waiver and release of liability',
+		updated: (date: string) => `Version of ${date}`,
+		englishCounts: '',
+		intro: (name: string) =>
+			`Please read this carefully. By booking a session at ${name} ("the sauna", "we", "us") you agree to it for yourself and for every guest in your group. It limits your right to make a claim against us.`,
+		sections: (name: string) => [
+			{
+				h: '1. Who this covers',
+				p: [
+					'I am at least 18 years old. I am booking for myself and for the guests in my group, and I will show this waiver to each of them before the session. Each guest who uses the sauna agrees to it too.',
+					'Guests under 18 may only come with a parent or legal guardian, who agrees to this waiver for them and watches them at all times.',
+				],
+			},
+			{
+				h: '2. Health risks',
+				p: [
+					'I understand that high heat, steam, cold water from the shock bucket and the hot jacuzzi put strain on the body. They can cause dizziness, fainting, dehydration, heat exhaustion, burns, a sudden change in blood pressure or heart rhythm, and in rare cases serious injury or death. Wet floors and steps can be slippery.',
+					'No one should use the sauna or the jacuzzi without first asking a doctor if they are pregnant, have heart disease, high or low blood pressure, epilepsy, diabetes, a recent illness or surgery, or take medicine that affects how the body handles heat. I confirm that every guest in my group is fit to use them, or has a doctor’s OK.',
+				],
+			},
+			{
+				h: '3. Safe use',
+				p: [
+					'We will not use the sauna or the jacuzzi under the influence of alcohol or drugs. We will drink water, keep each round in the heat short, cool down slowly, and leave the heat at once if anyone feels unwell.',
+					'We will not touch the heater or put anything on it, and will follow the posted rules and any instructions from staff. We may be asked to leave without a refund if we don’t.',
+				],
+			},
+			{
+				h: '4. I accept the risks',
+				p: [
+					'I take part of my own free will and accept all risks of using the sauna, the jacuzzi, the shock bucket and the rest of the premises, known and unknown, for myself and for my group.',
+				],
+			},
+			{
+				h: '5. Release of liability',
+				p: [
+					`To the fullest extent the law allows, I release ${name}, its owners, staff and landlord from any claim for injury, illness, death, or loss of or damage to property that comes from using the sauna, the jacuzzi or the premises, including claims based on their ordinary negligence. I will not sue them for such claims, and I will cover any claim one of my guests brings against them. This release does not cover gross negligence or deliberate wrongdoing.`,
+				],
+			},
+			{
+				h: '6. Belongings and damage',
+				p: [
+					'We are not responsible for lost, stolen or damaged personal belongings. I will pay for any damage my group causes to the sauna, the jacuzzi or the premises beyond normal use.',
+				],
+			},
+			{
+				h: '7. Medical help',
+				p: [
+					'If someone in my group is hurt or unwell, I allow staff to call emergency services and give first aid. Any cost of that care is ours, not the sauna’s.',
+				],
+			},
+			{
+				h: '8. Electronic agreement',
+				p: [
+					`Ticking "I agree" when booking online counts as my signature. ${name} keeps a record of the date, time and version of the waiver I agreed to. This waiver is governed by the laws of the State of Ohio. If any part of it can't be enforced, the rest still applies.`,
+				],
+			},
+		],
+		openPage: 'Open the waiver on its own page',
+		backToBooking: 'Back to booking',
+	},
+
 	form: {
 		title: 'Book online',
 		unavailable: 'Online booking is unavailable right now.',
@@ -376,6 +448,11 @@ export const en = {
 		paying: 'Paying…',
 		booking: 'Booking…',
 		payAndBook: (amount: string) => `Pay ${amount} and book`,
+		waiver: 'Waiver',
+		waiverRequired: '(required)',
+		waiverScroll: 'Scroll to the end of the waiver to agree.',
+		waiverAgree: 'I have read the waiver and agree to it, for myself and for everyone in my group.',
+		waiverMissing: 'Please read the waiver to the end and tick "I agree".',
 		cancelNote: (phone: string) => `Please cancel or move your booking at least 24 hours before: call ${phone}.`,
 		honeypot: 'Website',
 		/** 2 h, 2 h 30 min */

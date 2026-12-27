@@ -147,6 +147,7 @@
 	<div class="container footer__bottom">
 		<span>{d.footer.rights(year, site.name)}</span>
 		<span>{d.footer.payments}</span>
+		<span><a href={href('/waiver')}>{d.waiver.seoTitle}</a></span>
 		<span>{d.footer.developedBy} <a href={site.credit.url} target="_blank" rel="noopener">{site.credit.name}</a></span>
 	</div>
 </footer>

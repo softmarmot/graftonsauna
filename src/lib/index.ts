@@ -5,3 +5,4 @@ export * from "./photos";
 export * from "./reveal";
 export * from "./square";
 export * from "./i18n";
+export * from "./waiver";

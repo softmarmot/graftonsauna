@@ -23,7 +23,23 @@
 	// Chosen in the browser, so until then the hero shows plain green.
 	let clipIndex = $state<number | null>(null);
 	const clip = $derived(clipIndex === null ? null : heroClips[clipIndex]);
-	const nextClip = () => clipIndex !== null && (clipIndex = (clipIndex + 1) % heroClips.length);
+
+	// Crossfade: about a second before a clip ends, the next one starts on top of it at
+	// opacity 0 and fades in; once it is fully shown the old one is removed.
+	const FADE = 1; // seconds, keep in step with the CSS transition below
+	type Layer = { id: number; clip: number; shown: boolean; handedOff: boolean };
+	let layers = $state<Layer[]>([]);
+	let layerId = 0;
+	$effect(() => {
+		if (clipIndex !== null && layers.length === 0) layers = [{ id: layerId++, clip: clipIndex, shown: true, handedOff: false }];
+	});
+	function onTime(layer: Layer, v: HTMLVideoElement) {
+		if (layer.handedOff || !v.duration || v.duration - v.currentTime > FADE) return;
+		layer.handedOff = true;
+		layers.push({ id: layerId++, clip: (layer.clip + 1) % heroClips.length, shown: false, handedOff: false });
+	}
+	// Drop every layer under the one that just finished fading in.
+	const settle = (layer: Layer) => (layers = layers.slice(layers.findIndex((l) => l.id === layer.id)));
 	$effect(() => {
 		let i = 0;
 		try {
@@ -55,11 +71,17 @@
 	<!-- Parallax video: moves at half the scroll speed, like the ritual band. -->
 	<div class="hero__media" style:--poster={clip ? `url(${clip.poster})` : null} style:--poster-tall={clip ? `url(${clip.posterTall})` : null} use:parallax={0.5} aria-hidden="true">
 		{#if showVideo && clip}
-			{#key clipIndex}
-				<video autoplay muted playsinline preload="auto" onended={nextClip}>
-					{#each clip.sources as { src, media }}<source {src} {media} type="video/mp4" />{/each}
+			{#each layers as layer (layer.id)}
+				<video
+					autoplay muted playsinline preload="auto"
+					class:shown={layer.shown}
+					onplaying={() => (layer.shown = true)}
+					ontimeupdate={(e) => onTime(layer, e.currentTarget)}
+					ontransitionend={() => settle(layer)}
+				>
+					{#each heroClips[layer.clip].sources as { src, media }}<source {src} {media} type="video/mp4" />{/each}
 				</video>
-			{/key}
+			{/each}
 		{/if}
 	</div>
 	<!-- Soft steam drifting up over the video. Pure CSS, decorative only. -->
@@ -173,7 +195,11 @@
 		background: var(--green-deep) var(--poster) center / cover no-repeat;
 		pointer-events: none; will-change: transform;
 	}
-	.hero__media video { width: 100%; height: 100%; object-fit: cover; display: block; }
+	.hero__media video {
+		position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+		opacity: 0; transition: opacity 1s ease;
+	}
+	.hero__media video.shown { opacity: 1; }
 	/* Same even wash as the other pages' headers (PageHero), so the text reads
 	   over any frame while the whole video stays visible. */
 	.hero::before {

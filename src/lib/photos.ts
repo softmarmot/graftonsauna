@@ -32,12 +32,6 @@ function unsplash(id: string, alt: string, credit: string, creditUrl: string): S
 }
 
 export const photos = {
-  electricHeater: unsplash(
-    'photo-1741601272844-05a3677463f3',
-    'Electric sauna heater filled with stones',
-    'HUUM / Unsplash',
-    'https://unsplash.com/photos/a-sauna-heater-filled-with-stones-IsA_Ihx0sYo',
-  ),
   steam: unsplash(
     'photo-1741601272577-fc2c46f87d9f',
     'Steam rising from hot sauna stones',

@@ -40,7 +40,7 @@
 	<div class="hero__media" style:background-image="url({heroVideo.poster})" use:parallax={0.5} aria-hidden="true">
 		{#if showVideo}
 			<video autoplay muted loop playsinline preload="auto" poster={heroVideo.poster}>
-				{#each heroVideo.sources as src}<source {src} type="video/mp4" />{/each}
+				{#each heroVideo.sources as { src, media }}<source {src} {media} type="video/mp4" />{/each}
 			</video>
 		{/if}
 	</div>
@@ -194,7 +194,7 @@
 		.hero::before, .hero__steam { display: none; }
 		.hero__media {
 			position: relative; top: 0 !important; height: auto !important; transform: none !important;
-			aspect-ratio: 1024 / 540; will-change: auto;
+			aspect-ratio: 16 / 9; will-change: auto;
 		}
 		.hero__media video { position: absolute; inset: 0; }
 		.hero__media::after {

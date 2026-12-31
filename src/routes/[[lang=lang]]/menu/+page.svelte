@@ -8,8 +8,8 @@
 	import { t } from '#lib';
 	const m = $derived(t().menu);
 
-	// Header video: the fire in the lounge's brick oven, moved with the homepage parallax.
-	const hero = clientVideos.oven;
+	// Header video: fire in the outdoor brick oven (a forward-backward loop), moved with the homepage parallax.
+	const hero = clientVideos.treats;
 </script>
 
 <Seo title={m.seoTitle} description={m.seoDescription} />

@@ -35,9 +35,9 @@
 
 <section class="hero">
 	<!-- Parallax video: moves at half the scroll speed, like the ritual band. -->
-	<div class="hero__media" style:background-image="url({heroVideo.poster})" use:parallax={0.5} aria-hidden="true">
+	<div class="hero__media" style:--poster="url({heroVideo.poster})" style:--poster-tall="url({heroVideo.posterTall})" use:parallax={0.5} aria-hidden="true">
 		{#if showVideo}
-			<video autoplay muted loop playsinline preload="auto" poster={heroVideo.poster}>
+			<video autoplay muted loop playsinline preload="auto">
 				{#each heroVideo.sources as { src, media }}<source {src} {media} type="video/mp4" />{/each}
 			</video>
 		{/if}
@@ -153,16 +153,15 @@
 	.hero { position: relative; overflow: hidden; min-height: min(86vh, 760px); display: flex; align-items: center; color: var(--cream); background: var(--green-deep); }
 	.hero__media {
 		position: absolute; left: 0; right: 0; top: 0; height: 100%; z-index: 0;
-		background: var(--green-deep) center / cover no-repeat;
+		background: var(--green-deep) var(--poster) center / cover no-repeat;
 		pointer-events: none; will-change: transform;
 	}
 	.hero__media video { width: 100%; height: 100%; object-fit: cover; display: block; }
-	/* Overlay keeps the headline readable over any frame of the video. */
+	/* Same even wash as the other pages' headers (PageHero), so the text reads
+	   over any frame while the whole video stays visible. */
 	.hero::before {
 		content: ''; position: absolute; inset: 0; z-index: 1;
-		background:
-			linear-gradient(90deg, rgba(20, 42, 31, 0.78) 0%, rgba(20, 42, 31, 0.45) 55%, rgba(20, 42, 31, 0.2)),
-			linear-gradient(180deg, rgba(20, 42, 31, 0.35), transparent 30%, rgba(20, 42, 31, 0.5));
+		background: linear-gradient(180deg, rgba(20, 42, 31, 0.62), rgba(20, 42, 31, 0.45) 50%, rgba(20, 42, 31, 0.7));
 	}
 	.hero h1, .hero__lead { text-shadow: 0 1px 14px rgba(0, 0, 0, 0.4); }
 	.hero__inner { position: relative; z-index: 2; padding: 100px 0; }
@@ -180,25 +179,15 @@
 	.hero__lead { font-size: 1.2rem; max-width: 520px; color: rgba(247, 243, 234, 0.85); margin-bottom: 32px; }
 	.hero__credit { position: absolute; right: 16px; bottom: 12px; z-index: 2; font-size: 0.7rem; letter-spacing: 0.06em; color: rgba(247, 243, 234, 0.7); text-decoration: none; }
 	.hero__credit:hover { text-decoration: underline; }
-	/* Phones: a landscape video cropped to a tall screen (and stretched further
-	   by the parallax layer) shows only a sliver of the scene. Instead, show the
-	   whole frame as a wide band on top, fading into the green, with the text
-	   underneath. No parallax, overlay or steam here. */
+	/* Phones: the video fills the whole header, like on desktop. Upright phones
+	   get a portrait clip (see heroVideo), so the scene isn't cut to a sliver. */
 	@media (max-width: 760px) {
-		.hero { flex-direction: column; align-items: stretch; min-height: 0; }
-		.hero::before, .hero__steam { display: none; }
-		.hero__media {
-			position: relative; top: 0 !important; height: auto !important; transform: none !important;
-			aspect-ratio: 16 / 9; will-change: auto;
-		}
-		.hero__media video { position: absolute; inset: 0; }
-		.hero__media::after {
-			content: ''; position: absolute; inset: 0;
-			background: linear-gradient(180deg, transparent 68%, var(--green-deep));
-		}
-		.hero__inner { padding: 8px 0 64px; }
+		.hero { min-height: min(86vh, 700px); }
+		.hero__inner { padding: 72px 0; }
 		.hero h1 { max-width: none; }
-		.hero__credit { top: 10px; bottom: auto; right: 10px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
+	}
+	@media (max-width: 760px) and (orientation: portrait) {
+		.hero__media { background-image: var(--poster-tall); }
 	}
 	.feature h3 { margin-top: 20px; }
 	.feature p { color: var(--muted); font-size: 0.97rem; }

@@ -1,130 +1,78 @@
+import { asset } from '$app/paths';
+
 /**
- * Stock sauna photos used until the client supplies their own.
- *
- * All are free under the Unsplash License (commercial use allowed, no attribution
- * required; credit kept here anyway). They are hot-linked from Unsplash's image CDN,
- * which resizes them and serves WebP/AVIF to browsers that support it (auto=format).
- *
- * To use a real photo instead, drop a WebP into static/images/ and pass
- * asset('images/your-photo.webp') as the Photo's src (see the About page lounge photo).
- * Real client photos always win over these.
+ * The client's own photos, converted from iPhone HEIC to WebP at a few widths
+ * (sRGB, metadata and location stripped) and served from static/images/.
+ * Each entry gives the smallest file as `src` and every width in `srcset`, so the
+ * browser picks the size that fits the layout.
  */
+export type LocalPhoto = { src: string; srcset: string };
 
-export type StockPhoto = {
-  src: string;
-  srcset: string;
-  alt: string;
-  credit: string;
-  creditUrl: string;
-};
+/** asset() for a path built at runtime (it only type-checks literal file names). */
+const file = (path: string) => asset(path as Parameters<typeof asset>[0]);
 
-const widths = [480, 800, 1200, 1600];
-
-function unsplash(id: string, alt: string, credit: string, creditUrl: string): StockPhoto {
-  const url = (w: number) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=75`;
-  return {
-    src: url(1200),
-    srcset: widths.map((w) => `${url(w)} ${w}w`).join(', '),
-    alt,
-    credit,
-    creditUrl,
-  };
+function local(name: string, widths: number[]): LocalPhoto {
+  const url = (w: number) => file(`images/${name}-${w}.webp`);
+  return { src: url(widths[0]), srcset: widths.map((w) => `${url(w)} ${w}w`).join(', ') };
 }
+
+const card = [800, 1200, 1600];
+const tile = [600, 900, 1200];
 
 export const photos = {
-  steam: unsplash(
-    'photo-1741601272577-fc2c46f87d9f',
-    'Steam rising from hot sauna stones',
-    'HUUM / Unsplash',
-    'https://unsplash.com/photos/a-steamy-sauna-with-hot-rocks-and-a-view-0c2rYMKE7ow',
-  ),
-  pouringWater: unsplash(
-    'photo-1741601274134-fa98352f1c95',
-    'Water poured on hot sauna stones for steam',
-    'HUUM / Unsplash',
-    'https://unsplash.com/photos/a-man-pours-water-on-hot-sauna-rocks-6eTBDTexZpM',
-  ),
-  woodenBucket: unsplash(
-    'photo-1567110973513-2a239896072e',
-    'Wooden sauna bucket in a beam of light',
-    'Anne Nygård / Unsplash',
-    'https://unsplash.com/photos/round-brown-wooden-bucket-FQDaYrXjkKo',
-  ),
-  rusticSauna: unsplash(
-    'photo-1678988227223-45112511eca2',
-    'Rustic wooden sauna with a bucket and ladles',
-    'Lukas Kubica / Unsplash',
-    'https://unsplash.com/photos/a-wooden-sauna-with-a-black-bucket-and-two-wooden-spoons-oqDNoKPf4YM',
-  ),
-  hotTubWater: unsplash(
-    'photo-1634253539564-8887939e239f',
-    'Outdoor hot tub next to the water',
-    'Erik Mclean / Unsplash',
-    'https://unsplash.com/photos/a-hot-tub-sitting-next-to-a-body-of-water-3KZ2zIcV0g8',
-  ),
-  hotTubSnow: unsplash(
-    'photo-1708630283392-678476d547f8',
-    'Steaming hot tub in a snowy field',
-    'Barnabas Davoti / Unsplash',
-    'https://unsplash.com/photos/a-hot-tub-in-the-middle-of-a-snowy-field-3k7qEMZjhqo',
-  ),
-  logEnds: unsplash(
-    'photo-1699654042069-10ffbfe12f01',
-    'Wall of stacked log ends',
-    'Keith Misner / Unsplash',
-    'https://unsplash.com/photos/a-bunch-of-logs-stacked-on-top-of-each-other-lNucyMOwL_M',
-  ),
-} satisfies Record<string, StockPhoto>;
-
-/** A stock photo sized for a full-width PageHero background (phones get a smaller file). */
-export function heroImage(photo: StockPhoto, position = 'center') {
-  const at = (w: number) => photo.src.replace(/([?&])w=\d+/, `$1w=${w}`);
-  return { small: at(900), large: at(2000), position, credit: photo.credit, creditUrl: photo.creditUrl };
-}
+  bucket: local('sauna-bucket', [600, 900, 1200]),
+  saunaGlassDoor: local('sauna-glass-door', card),
+  saunaBenchesHeater: local('sauna-benches-heater', card),
+  hotTubLights: local('hot-tub-lights', card),
+  saunaEntrance: local('sauna-entrance', tile),
+  changingRoom: local('changing-room', tile),
+  shower: local('shower', tile),
+  loungers: local('loungers', tile),
+  kitchen: local('kitchen', tile),
+  loungeTv: local('lounge-tv', tile),
+} satisfies Record<string, LocalPhoto>;
 
 /**
- * Free Pexels clips for PageHero video backgrounds. Sources are tried in order:
- * light files first, the large original last. The still (Pexels' poster frame)
- * shows under reduced motion or Data Saver, and while the video loads.
+ * Full-width backgrounds with a separate tall crop for phones (the wide photo
+ * cropped to a phone screen would lose the subject).
  */
-function pexelsVideo(id: number, poster: string, sources: string[], credit: string, creditUrl: string) {
-  const still = (w: number) => `https://images.pexels.com/videos/${id}/${poster}?auto=compress&w=${w}`;
+export const backgrounds = {
+  /** Home page ritual band: the sauna benches. */
+  saunaBenches: {
+    small: asset('images/sauna-benches-tall-900.webp'),
+    large: asset('images/sauna-benches-2000.webp'),
+    xlarge: asset('images/sauna-benches-2600.webp'),
+  },
+  /** About page header: the lounge with the loungers and dining table. */
+  lounge: {
+    small: asset('images/lounge-loungers-tall-900.webp'),
+    large: asset('images/lounge-loungers-2000.webp'),
+  },
+};
+
+/**
+ * The client's own clips for PageHero video backgrounds: 720p H.264 MP4, no sound,
+ * HDR toned down to SDR, about 1.3 MB each. `smallVideo` is a portrait clip shown
+ * on phones held upright; without it phones get the landscape clip, cropped.
+ * The poster still (the clip's first frame) shows while it loads, and to visitors
+ * who asked for reduced motion or Data Saver.
+ */
+function clientVideo(name: string, tall?: string) {
   return {
-    small: still(900),
-    large: still(1920),
-    video: sources.map((f) => `https://videos.pexels.com/video-files/${id}/${f}`),
-    credit: `${credit} / Pexels`,
-    creditUrl,
+    small: file(`videos/${tall ?? name}.webp`),
+    large: file(`videos/${name}.webp`),
+    video: [file(`videos/${name}.mp4`)],
+    smallVideo: tall ? [file(`videos/${tall}.mp4`)] : undefined,
   };
 }
 
-export const heroVideos = {
-  saunaWhisk: pexelsVideo(
-    8285942,
-    'pexels-photo-8285942.jpeg',
-    ['8285942-hd_720_1366_25fps.mp4', '8285942-uhd_1440_2732_25fps.mp4'],
-    'cottonbro studio',
-    'https://www.pexels.com/video/a-person-holding-a-sauna-whisk-8285942/',
-  ),
-  lobby: pexelsVideo(
-    36188237,
-    'boutique-hotel-hangzhou-budget-hotel-hangzhou-business-hotel-hangzhou-china-travel-hotel-hangzhou-36188237.jpeg',
-    ['15347920_2560_1440_25fps.mp4'],
-    'LayG Traveller',
-    'https://www.pexels.com/video/modern-minimalist-hotel-lobby-interior-36188237/',
-  ),
-  feetOnWall: pexelsVideo(
-    5976548,
-    'baltic-sea-bath-bathe-bathing-5976548.jpeg',
-    ['5976548-sd_1024_540_24fps.mp4', '5976548-hd_1366_720_24fps.mp4', '5976548-uhd_2732_1440_24fps.mp4'],
-    'Yaroslav Shuraev',
-    'https://www.pexels.com/video/female-legs-and-feet-against-wooden-wall-5976548/',
-  ),
-  steamingPot: pexelsVideo(
-    36026718,
-    'pexels-photo-36026718.jpeg',
-    ['15277898_2560_1440_30fps.mp4'],
-    'Ceren Büşra Sevtekin Kökmen',
-    'https://www.pexels.com/video/steaming-pot-on-kitchen-stove-top-36026718/',
-  ),
+export const clientVideos = {
+  /** Slow look around the sauna room. */
+  sauna: clientVideo('services-sauna'),
+  /** The sauna door from the lounge; phones walk down the hallway. */
+  door: clientVideo('contact-door', 'contact-hallway-tall'),
+  /** The lounge windows and kitchen door; phones see the dining table. */
+  lounge: clientVideo('faq-lounge', 'faq-lounge-tall'),
+  /** Menu: the fire in the lounge's wood-fired brick oven. */
+  oven: clientVideo('menu-oven'),
 };

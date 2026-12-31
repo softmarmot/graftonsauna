@@ -1,3 +1,8 @@
+<!--
+	Guest reviews. Not on any page for now: Mykyta asked (Dec 30 2026) not to publish
+	the sample quotes. Put real guest reviews in i18n `testimonials` before adding
+	<Testimonials /> back to a page.
+-->
 <script lang="ts">
 	import { t } from '#lib';
 	const d = $derived(t().testimonials);

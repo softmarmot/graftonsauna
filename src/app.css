@@ -116,11 +116,6 @@ p { margin: 0 0 1em; }
 }
 .page-hero .lead { max-width: 640px; margin-inline: auto; }
 
-.demo-note {
-  background: #f3e6cf; color: #6b4a22; text-align: center;
-  font-size: .8rem; padding: 6px 16px; letter-spacing: .03em;
-}
-
 /* Cormorant defaults to old-style figures; use lining figures for prices and times. */
 h1, h2, h3, h4, .price, .hours, summary { font-variant-numeric: lining-nums; }
 .price { margin-bottom: 0; }

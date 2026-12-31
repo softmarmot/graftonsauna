@@ -19,7 +19,6 @@ export const uk: Dict = {
 	short: 'UA',
 	name: 'Українська',
 
-	demoNote: 'Попередня версія сайту.',
 	nav: { home: 'Головна', about: 'Про нас', services: 'Послуги', menu: 'Меню', faq: 'Питання', contact: 'Контакти' },
 	menuButton: 'Меню',
 	languageLabel: 'Мова',

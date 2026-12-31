@@ -67,7 +67,7 @@ beforeEach(() => {
 				return ok({
 					related_objects: [
 						{ type: 'MODIFIER_LIST', id: 'ML1', modifier_list_data: { name: 'Extra guests', modifiers: [1, 2, 3, 4].map((n) => ({ id: `MG${n}`, modifier_data: { name: `+${n}`, price_money: { amount: n * 5000 } } })) } },
-						{ type: 'MODIFIER_LIST', id: 'ML2', modifier_list_data: { name: 'Hot jacuzzi', modifiers: [{ id: 'MJ', modifier_data: { name: 'Hot jacuzzi', price_money: { amount: 6000 } } }] } },
+						{ type: 'MODIFIER_LIST', id: 'ML2', modifier_list_data: { name: 'Hot tub', modifiers: [{ id: 'MJ', modifier_data: { name: 'Hot tub', price_money: { amount: 6000 } } }] } },
 						{ type: 'MODIFIER_LIST', id: 'ML3', modifier_list_data: { name: 'Unrelated', modifiers: [{ id: 'MX', modifier_data: { name: 'Towel', price_money: { amount: 500 } } }] } },
 					],
 					object: {
@@ -206,7 +206,7 @@ test('booking reuses the customer and writes add-ons into the note', async () =>
 	assert.equal(create.body.booking.seller_note, undefined);
 	assert.deepEqual(create.body.booking.appointment_segments[0], { team_member_id: 'TM', service_variation_id: 'V2', service_variation_version: 7, duration_minutes: 120, modifier_ids: ['MG2', 'MJ'] });
 	assert.match(create.body.booking.customer_note, /Guests: 6 \(4 included \+ 2 extra, \$100\)/);
-	assert.match(create.body.booking.customer_note, /Hot jacuzzi: yes, \$60/);
+	assert.match(create.body.booking.customer_note, /Hot tub: yes, \$60/);
 	assert.match(create.body.booking.customer_note, /Total to pay at the visit: \$410/);
 	assert.match(create.body.booking.customer_note, /Note: Birthday/);
 	assert.match(create.body.booking.customer_note, /\nWAIVER AGREED online \(version 2026-12-27\) on \w{3} \d+, \d{4}, \d+:\d\d [AP]M E[SD]T, for the whole group\n/);
@@ -226,7 +226,7 @@ test('booking creates a new customer when the phone is new', async () => {
 	assert.equal(cc.body.phone_number, '+15555550199');
 	const note = calls.find((c) => c.path === '/v2/bookings')!.body.booking.customer_note;
 	assert.match(note, /Guests: 1–4 \(included\)/);
-	assert.match(note, /Hot jacuzzi: no/);
+	assert.match(note, /Hot tub: no/);
 });
 
 test('booking without add-ons sends no modifier_ids', async () => {
@@ -241,7 +241,7 @@ test('if Square rejects modifier_ids, books again without them', async () => {
 	const creates = calls.filter((c) => c.path === '/v2/bookings');
 	assert.equal(creates.length, 2);
 	assert.equal(creates[1].body.booking.appointment_segments[0].modifier_ids, undefined);
-	assert.match(creates[1].body.booking.customer_note, /Hot jacuzzi: yes/);
+	assert.match(creates[1].body.booking.customer_note, /Hot tub: yes/);
 	assert.notEqual(creates[0].body.idempotency_key, creates[1].body.idempotency_key);
 });
 

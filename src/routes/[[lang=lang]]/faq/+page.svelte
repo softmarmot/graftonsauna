@@ -1,14 +1,13 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
 	import Seo from '#lib/components/Seo.svelte';
 	import PageHero from '#lib/components/PageHero.svelte';
-	import { heroVideos, pricing, site } from '#lib';
+	import { clientVideos, pricing, site } from '#lib';
 	import { t } from '#lib';
 	const f = $derived(t().faq);
 	const faqs = $derived(f.items(pricing, site));
 
 	// Header video, moved with the homepage parallax.
-	const hero = { ...heroVideos.feetOnWall, fallback: asset('images/parallax-sauna.jpg') };
+	const hero = clientVideos.lounge;
 </script>
 
 <Seo title={f.seoTitle} description={f.seoDescription} />

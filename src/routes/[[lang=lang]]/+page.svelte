@@ -5,17 +5,16 @@
 	import SessionCards from '#lib/components/SessionCards.svelte';
 	import Hours from '#lib/components/Hours.svelte';
 	import Steam from '#lib/components/Steam.svelte';
-	import Testimonials from '#lib/components/Testimonials.svelte';
-	import { site, booking, bookHref, bookAttrs, mapUrl, ritualPhoto, heroVideo, parallax, photos, pricing } from '#lib';
+	import { site, booking, bookHref, bookAttrs, mapUrl, heroVideo, parallax, photos, backgrounds, pricing } from '#lib';
 	import { t, href } from '#lib';
 	import MapEmbed from '#lib/components/MapEmbed.svelte';
 
 	const d = $derived(t());
 	const h = $derived(d.home);
 	const features = $derived([
-		{ ...h.features.heat, tone: 'ember', photo: photos.electricHeater, alt: d.photos.electricHeater },
-		{ ...h.features.bucket, tone: 'water', photo: photos.woodenBucket, alt: d.photos.woodenBucket },
-		{ ...h.features.jacuzzi, tone: 'forest', photo: photos.hotTubDeck, alt: d.photos.hotTubDeck },
+		{ ...h.features.heat, tone: 'ember', photo: { src: asset('images/sauna-heater-800.webp'), srcset: `${asset('images/sauna-heater-800.webp')} 800w, ${asset('images/sauna-heater-1200.webp')} 1200w, ${asset('images/sauna-heater-1600.webp')} 1600w` }, alt: d.photos.heater },
+		{ ...h.features.bucket, tone: 'water', photo: photos.bucket, alt: d.photos.woodenBucket },
+		{ ...h.features.jacuzzi, tone: 'forest', photo: { src: asset('images/hot-tub-800.webp'), srcset: `${asset('images/hot-tub-800.webp')} 800w, ${asset('images/hot-tub-1200.webp')} 1200w, ${asset('images/hot-tub-1600.webp')} 1600w` }, alt: d.photos.hotTub },
 		{ ...h.features.food, tone: 'wood', src: 'images/menu/khachapuri.jpg' }
 	] as const);
 
@@ -29,7 +28,6 @@
 		reduce.addEventListener('change', sync);
 		return () => reduce.removeEventListener('change', sync);
 	});
-
 
 </script>
 
@@ -75,7 +73,7 @@
 
 <section class="section section--sand">
 	<div class="container grid-2">
-		<Photo label={d.photos.saunaInterior} src={photos.saunaInterior.src} srcset={photos.saunaInterior.srcset} ratio="4 / 5" />
+		<Photo label={d.photos.saunaRoom} src={asset('images/sauna-room-1600.webp')} srcset={`${asset('images/sauna-room-1200.webp')} 1200w, ${asset('images/sauna-room-1600.webp')} 1600w, ${asset('images/sauna-room-2400.webp')} 2400w`} ratio="4 / 5" />
 		<div>
 			<p class="eyebrow">{h.houseEyebrow}</p>
 			<h2>{h.houseTitle}</h2>
@@ -112,7 +110,9 @@
 	<!-- Parallax: the photo moves at half the scroll speed of the content. -->
 	<div
 		class="ritual-band__bg"
-		style:background-image="url({ritualPhoto.url}), url({asset('images/parallax-sauna.jpg')})"
+		style:--bg-small="url({backgrounds.saunaBenches.small})"
+		style:--bg-large="url({backgrounds.saunaBenches.large})"
+		style:--bg-xlarge="url({backgrounds.saunaBenches.xlarge})"
 		use:parallax={0.5}
 		aria-hidden="true"
 	></div>
@@ -127,9 +127,6 @@
 			{/each}
 		</ol>
 	</div>
-	{#if ritualPhoto.credit}
-		<a class="ritual-band__credit" href={ritualPhoto.creditUrl} target="_blank" rel="noopener">{d.photo}: {ritualPhoto.credit}</a>
-	{/if}
 </section>
 
 <section class="section">
@@ -151,8 +148,6 @@
 </section>
 
 <MapEmbed />
-
-<Testimonials />
 
 <style>
 	.hero { position: relative; overflow: hidden; min-height: min(86vh, 760px); display: flex; align-items: center; color: var(--cream); background: var(--green-deep); }
@@ -219,19 +214,18 @@
 	.ritual-band__bg {
 		position: absolute; left: 0; right: 0; top: 0; height: 100%; z-index: 0;
 		background-size: cover, cover; background-position: center, center;
+		background-image: var(--bg-large);
 		pointer-events: none; will-change: transform;
 	}
+	/* Phones get a tall crop of the benches; big screens a sharper file. */
+	@media (max-width: 760px) { .ritual-band__bg { background-image: var(--bg-small); } }
+	@media (min-width: 2000px) { .ritual-band__bg { background-image: var(--bg-xlarge); } }
 	.ritual-band::before {
 		content: ''; position: absolute; inset: 0; z-index: 1;
 		background: linear-gradient(180deg, rgba(20, 42, 31, 0.6), rgba(20, 42, 31, 0.3) 45%, rgba(20, 42, 31, 0.65));
 	}
 	.ritual-band__inner { position: relative; z-index: 2; width: min(var(--container), 100% - 40px); }
 	.ritual-band :global(h2), .ritual-band :global(h3), .ritual-band p { text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45); }
-	.ritual-band__credit {
-		position: absolute; right: 16px; bottom: 12px; z-index: 2;
-		font-size: 0.7rem; letter-spacing: 0.06em; color: rgba(247, 243, 234, 0.7); text-decoration: none;
-	}
-	.ritual-band__credit:hover { text-decoration: underline; }
 	.ritual { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
 	.ritual li { border-top: 1px solid rgba(247, 243, 234, 0.3); padding-top: 22px; }
 	.ritual span { font-family: var(--font-head); font-size: 1rem; color: #d9b48a; letter-spacing: 0.1em; font-variant-numeric: lining-nums; }

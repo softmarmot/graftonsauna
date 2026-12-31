@@ -25,7 +25,7 @@ export const site = $state({
 });
 
 // The "Private sauna" service in Square: lengths and prices, the "Extra guests" and
-// "Hot jacuzzi" add-ons, and the service description (English, from Square; other
+// "Hot tub" add-ons, and the service description (English, from Square; other
 // languages show their own text, see serviceDescription in src/lib/i18n).
 export const pricing = $state({
   lengths: [
@@ -40,7 +40,7 @@ export const pricing = $state({
   extraGuest: 50,
   jacuzzi: 50,
   description:
-    'Private use of the whole room. The price covers up to 8 people; extra guests are $50 each, up to 12 in total. Electric heater, bucket shower, optional hot jacuzzi. Bring a swimsuit and towel. The whole booked time is yours: we clean the room after you leave. Please cancel or move your booking at least 24 hours before.',
+    'Private use of the whole room. The price covers up to 8 people; extra guests are $50 each, up to 12 in total. Electric heater, bucket shower, optional hot tub. Bring a swimsuit and towel. The whole booked time is yours: we clean the room after you leave. Please cancel or move your booking at least 24 hours before.',
 });
 
 // ---------------------------------------------------------------------------
@@ -76,7 +76,7 @@ export const booking = {
   serviceUrl: '',
   bookingUrl: 'https://book.squareup.com/appointments/gisxcigv9vzwpx/location/L5GBCZMNTZNNY/services/HFV67QQECTOKYZ7TDC7U5I6B',
   // Empty on purpose: Square's "Advanced widget" hides the booking add-ons (extra
-  // guests, jacuzzi). Was: https://app.squareup.com/appointments/buyer/widget/9901f7s64kzf3t/L5GBCZMNTZNNY.js
+  // guests, hot tub). Was: https://app.squareup.com/appointments/buyer/widget/9901f7s64kzf3t/L5GBCZMNTZNNY.js
   widgetScriptSrc: '',
   // No gift cards at launch: leave empty to hide every "Buy a gift card" button.
   giftCardUrl: '',
@@ -85,18 +85,6 @@ export const booking = {
 /** Google Maps embed (no API key needed) and directions link, built from site.mapQuery. */
 export const mapEmbedUrl = () => `https://maps.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&z=${site.mapZoom}&output=embed`;
 export const mapUrl = () => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(site.mapQuery)}`;
-
-/**
- * Background photo for the fixed-background "ritual" band on the home page.
- * Hot-linked from Unsplash (Unsplash License: free to use, credit appreciated).
- * Replace with a photo of the real sauna, e.g. asset('images/ritual.jpg').
- * If it fails to load, the local placeholder static/images/parallax-sauna.jpg shows.
- */
-export const ritualPhoto = {
-  url: 'https://images.unsplash.com/photo-1757940556610-a114be4733bf?auto=format&fit=crop&w=2400&q=80',
-  credit: 'Auroom Wellness / Unsplash',
-  creditUrl: 'https://unsplash.com/photos/interior-of-a-modern-wooden-sauna-with-heated-stones-Yr27GeesjZU',
-};
 
 // Hero background video: the client's own footage (heater, lounge, brick oven) joined
 // into one 20-second muted loop, converted from iPhone HDR to web SDR H.264.

@@ -1,24 +1,23 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
 	import Seo from '#lib/components/Seo.svelte';
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import SessionCards from '#lib/components/SessionCards.svelte';
-	import { booking, bookHref, bookAttrs, photos, heroVideos, pricing } from '#lib';
+	import { booking, bookHref, bookAttrs, photos, clientVideos, pricing } from '#lib';
 	import { t, lang } from '#lib';
 
 	const d = $derived(t());
 	const s = $derived(d.services);
 	const look = [
-		{ tone: 'wood', photo: photos.rusticSauna, alt: 'rusticSauna' },
-		{ tone: 'forest', photo: photos.hotTubSnow, alt: 'hotTubSnow' },
+		{ tone: 'wood', photo: photos.saunaBenchesHeater, alt: 'rusticSauna' },
+		{ tone: 'forest', photo: photos.hotTubLights, alt: 'hotTubSnow' },
 	] as const;
 	const details = $derived(s.details(pricing).map((x, i) => ({ ...x, ...look[i], alt: d.photos[look[i].alt] })));
 	// Square's service description is in English; other languages show their own text.
 	const description = $derived(lang() === 'en' ? pricing.description || d.serviceDescription(pricing) : d.serviceDescription(pricing));
 
-	// Header video, moved with the homepage parallax.
-	const hero = { ...heroVideos.saunaWhisk, fallback: asset('images/parallax-sauna.jpg') };
+	// Header video of the sauna room, moved with the homepage parallax.
+	const hero = clientVideos.sauna;
 </script>
 
 <Seo title={s.seoTitle} description={s.seoDescription(pricing)} />

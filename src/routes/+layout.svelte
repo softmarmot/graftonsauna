@@ -66,7 +66,6 @@
 	});
 </script>
 
-<div class="demo-note">{d.demoNote}</div>
 
 <!-- Language switcher: English, Ukrainian, Russian. Keeps the visitor on the same page. -->
 {#snippet switcher(cls: string)}

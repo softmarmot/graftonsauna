@@ -87,8 +87,9 @@ export const mapEmbedUrl = () => `https://maps.google.com/maps?q=${encodeURIComp
 export const mapUrl = () => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(site.mapQuery)}`;
 
 // Homepage hero videos: the client's own three clips (heater, lounge, brick oven),
-// converted from iPhone HDR to web SDR H.264, muted. Each visit (open or refresh) plays
-// the next clip in this order; the page remembers the last one in localStorage.
+// converted from iPhone HDR to web SDR H.264, muted. They play one after another in
+// this order; each visit (open or refresh) starts one clip further on, remembered in
+// localStorage.
 // Per clip: upright phones get a portrait crop (540x960, ~0.6 MB), phones on their side
 // the 480p file (~0.5 MB), larger screens the 720p one (~1 MB). Posters are first frames.
 // Files live in static/videos/.

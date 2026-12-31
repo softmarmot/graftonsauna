@@ -19,8 +19,11 @@
 	] as const);
 
 	// A different clip on every open or refresh: the next one after the last visit's.
+	// When a clip ends, the next one plays, so all three run one after another.
 	// Chosen in the browser, so until then the hero shows plain green.
-	let clip = $state<(typeof heroClips)[number] | null>(null);
+	let clipIndex = $state<number | null>(null);
+	const clip = $derived(clipIndex === null ? null : heroClips[clipIndex]);
+	const nextClip = () => clipIndex !== null && (clipIndex = (clipIndex + 1) % heroClips.length);
 	$effect(() => {
 		let i = 0;
 		try {
@@ -30,7 +33,7 @@
 		} catch {
 			i = Math.floor(Math.random() * heroClips.length);
 		}
-		clip = heroClips[i];
+		clipIndex = i;
 	});
 
 	// The video only loads in the browser, and never for visitors who prefer reduced motion
@@ -52,9 +55,11 @@
 	<!-- Parallax video: moves at half the scroll speed, like the ritual band. -->
 	<div class="hero__media" style:--poster={clip ? `url(${clip.poster})` : null} style:--poster-tall={clip ? `url(${clip.posterTall})` : null} use:parallax={0.5} aria-hidden="true">
 		{#if showVideo && clip}
-			<video autoplay muted loop playsinline preload="auto">
-				{#each clip.sources as { src, media }}<source {src} {media} type="video/mp4" />{/each}
-			</video>
+			{#key clipIndex}
+				<video autoplay muted playsinline preload="auto" onended={nextClip}>
+					{#each clip.sources as { src, media }}<source {src} {media} type="video/mp4" />{/each}
+				</video>
+			{/key}
 		{/if}
 	</div>
 	<!-- Soft steam drifting up over the video. Pure CSS, decorative only. -->

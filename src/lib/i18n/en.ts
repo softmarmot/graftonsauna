@@ -23,7 +23,7 @@ export const en = {
 	short: 'EN',
 	name: 'English',
 
-	demoNote: 'Preview site. Photos are placeholders.',
+	demoNote: 'Preview site.',
 	nav: { home: 'Home', about: 'About', services: 'Services', menu: 'Menu', faq: 'FAQ', contact: 'Contact' },
 	menuButton: 'Menu',
 	languageLabel: 'Language',

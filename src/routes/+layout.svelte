@@ -211,4 +211,9 @@
 	.footer__bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 56px; padding-top: 22px; border-top: 1px solid rgba(247, 243, 234, 0.15); font-size: 0.8rem; color: rgba(247, 243, 234, 0.55); }
 	@media (max-width: 900px) { .footer__grid { grid-template-columns: 1fr 1fr; } }
 	@media (max-width: 560px) { .footer__grid { grid-template-columns: 1fr; } }
+	/* Phones: give footer links a finger-sized tap area (about 44px tall) without changing the look. */
+	@media (pointer: coarse) {
+		.footer__grid a, .footer__bottom a { display: inline-block; padding: 10px 0; }
+		.footer__links { gap: 0; }
+	}
 </style>

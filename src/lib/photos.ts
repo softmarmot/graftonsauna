@@ -73,30 +73,6 @@ export const clientVideos = {
   door: clientVideo('contact-door', 'contact-hallway-tall'),
   /** The lounge windows and kitchen door; phones see the dining table. */
   lounge: clientVideo('faq-lounge', 'faq-lounge-tall'),
-};
-
-/**
- * Free Pexels clips for PageHero video backgrounds. Sources are tried in order:
- * light files first, the large original last. The still (Pexels' poster frame)
- * shows under reduced motion or Data Saver, and while the video loads.
- */
-function pexelsVideo(id: number, poster: string, sources: string[], credit: string, creditUrl: string) {
-  const still = (w: number) => `https://images.pexels.com/videos/${id}/${poster}?auto=compress&w=${w}`;
-  return {
-    small: still(900),
-    large: still(1920),
-    video: sources.map((f) => `https://videos.pexels.com/video-files/${id}/${f}`),
-    credit: `${credit} / Pexels`,
-    creditUrl,
-  };
-}
-
-export const heroVideos = {
-  steamingPot: pexelsVideo(
-    36026718,
-    'pexels-photo-36026718.jpeg',
-    ['15277898_2560_1440_30fps.mp4'],
-    'Ceren Büşra Sevtekin Kökmen',
-    'https://www.pexels.com/video/steaming-pot-on-kitchen-stove-top-36026718/',
-  ),
+  /** Menu: the fire in the lounge's wood-fired brick oven. */
+  oven: clientVideo('menu-oven'),
 };

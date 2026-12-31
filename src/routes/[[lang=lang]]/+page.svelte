@@ -5,7 +5,6 @@
 	import SessionCards from '#lib/components/SessionCards.svelte';
 	import Hours from '#lib/components/Hours.svelte';
 	import Steam from '#lib/components/Steam.svelte';
-	import Testimonials from '#lib/components/Testimonials.svelte';
 	import { site, booking, bookHref, bookAttrs, mapUrl, heroVideo, parallax, photos, backgrounds, pricing } from '#lib';
 	import { t, href } from '#lib';
 	import MapEmbed from '#lib/components/MapEmbed.svelte';
@@ -29,7 +28,6 @@
 		reduce.addEventListener('change', sync);
 		return () => reduce.removeEventListener('change', sync);
 	});
-
 
 </script>
 
@@ -112,9 +110,9 @@
 	<!-- Parallax: the photo moves at half the scroll speed of the content. -->
 	<div
 		class="ritual-band__bg"
-		style:--bg-small="url({backgrounds.saunaBenches.small}), url({asset('images/parallax-sauna.jpg')})"
-		style:--bg-large="url({backgrounds.saunaBenches.large}), url({asset('images/parallax-sauna.jpg')})"
-		style:--bg-xlarge="url({backgrounds.saunaBenches.xlarge}), url({asset('images/parallax-sauna.jpg')})"
+		style:--bg-small="url({backgrounds.saunaBenches.small})"
+		style:--bg-large="url({backgrounds.saunaBenches.large})"
+		style:--bg-xlarge="url({backgrounds.saunaBenches.xlarge})"
 		use:parallax={0.5}
 		aria-hidden="true"
 	></div>
@@ -150,8 +148,6 @@
 </section>
 
 <MapEmbed />
-
-<Testimonials />
 
 <style>
 	.hero { position: relative; overflow: hidden; min-height: min(86vh, 760px); display: flex; align-items: center; color: var(--cream); background: var(--green-deep); }

@@ -19,7 +19,7 @@ export const ru: Dict = {
 	short: 'RU',
 	name: 'Русский',
 
-	demoNote: 'Предварительная версия сайта. Фото временные.',
+	demoNote: 'Предварительная версия сайта.',
 	nav: { home: 'Главная', about: 'О нас', services: 'Услуги', menu: 'Меню', faq: 'Вопросы', contact: 'Контакты' },
 	menuButton: 'Меню',
 	languageLabel: 'Язык',

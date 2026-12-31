@@ -27,6 +27,7 @@ const tile = [600, 900, 1200];
 
 export const photos = {
   bucket: local('sauna-bucket', [600, 900, 1200]),
+  loungeFireplace: local('lounge-fireplace', card),
   saunaGlassDoor: local('sauna-glass-door', card),
   saunaBenchesHeater: local('sauna-benches-heater', card),
   hotTubLights: local('hot-tub-lights', card),

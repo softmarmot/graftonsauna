@@ -5,7 +5,7 @@
 	import SessionCards from '#lib/components/SessionCards.svelte';
 	import Hours from '#lib/components/Hours.svelte';
 	import Steam from '#lib/components/Steam.svelte';
-	import { site, booking, bookHref, bookAttrs, mapUrl, heroClips, parallax, photos, backgrounds, pricing } from '#lib';
+	import { site, booking, bookHref, bookAttrs, mapUrl, heroClips, parallax, slowVideo, VIDEO_SPEED, photos, backgrounds, pricing } from '#lib';
 	import { t, href } from '#lib';
 	import MapEmbed from '#lib/components/MapEmbed.svelte';
 
@@ -25,7 +25,8 @@
 	const clip = $derived(clipIndex === null ? null : heroClips[clipIndex]);
 
 	// Crossfade: about a second before a clip ends, the next one starts on top of it at
-	// opacity 0 and fades in; once it is fully shown the old one is removed.
+	// opacity 0 and fades in; once it is fully shown the old one is removed. Clips play at
+	// VIDEO_SPEED, so the remaining media time is converted to real seconds.
 	const FADE = 1; // seconds, keep in step with the CSS transition below
 	type Layer = { id: number; clip: number; shown: boolean; handedOff: boolean };
 	let layers = $state<Layer[]>([]);
@@ -34,7 +35,7 @@
 		if (clipIndex !== null && layers.length === 0) layers = [{ id: layerId++, clip: clipIndex, shown: true, handedOff: false }];
 	});
 	function onTime(layer: Layer, v: HTMLVideoElement) {
-		if (layer.handedOff || !v.duration || v.duration - v.currentTime > FADE) return;
+		if (layer.handedOff || !v.duration || (v.duration - v.currentTime) / VIDEO_SPEED > FADE) return;
 		layer.handedOff = true;
 		layers.push({ id: layerId++, clip: (layer.clip + 1) % heroClips.length, shown: false, handedOff: false });
 	}
@@ -73,7 +74,7 @@
 		{#if showVideo && clip}
 			{#each layers as layer (layer.id)}
 				<video
-					autoplay muted playsinline preload="auto"
+					autoplay muted playsinline preload="auto" use:slowVideo
 					class:shown={layer.shown}
 					onplaying={() => (layer.shown = true)}
 					ontimeupdate={(e) => onTime(layer, e.currentTarget)}

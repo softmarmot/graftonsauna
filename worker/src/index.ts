@@ -476,7 +476,7 @@ async function book(env: Env, req: Request) {
 		extraGuests
 			? `Guests: ${included + extraGuests} (${included} included + ${extraGuests} extra, ${money(extraCents)})`
 			: `Guests: 1–${included} (included)`,
-		`Hot jacuzzi: ${jacuzzi ? `yes, ${money(jacuzziCents)}` : 'no'}`,
+		`Hot tub: ${jacuzzi ? `yes, ${money(jacuzziCents)}` : 'no'}`,
 		note ? `Note: ${note}` : '',
 	]
 		.filter(Boolean)

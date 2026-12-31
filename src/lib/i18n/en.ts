@@ -70,10 +70,10 @@ export const en = {
 
 	guestsLine,
 	pricingSummary: (p: P) =>
-		`Book ${span(p, 'to')} hours. The price covers up to ${p.includedGuests} guests. Bringing more? Each extra guest is $${p.extraGuest}, up to ${p.maxGuests} in total. The hot jacuzzi is $${p.jacuzzi} more.`,
+		`Book ${span(p, 'to')} hours. The price covers up to ${p.includedGuests} guests. Bringing more? Each extra guest is $${p.extraGuest}, up to ${p.maxGuests} in total. The hot tub is $${p.jacuzzi} more.`,
 	/** Used in English only when Square has no description; otherwise Square's own text shows. */
 	serviceDescription: (p: P) =>
-		`Private use of the whole room. The price covers up to ${p.includedGuests} people; extra guests are $${p.extraGuest} each, up to ${p.maxGuests} in total. Electric heater, bucket shower, optional hot jacuzzi. Bring a swimsuit and towel. The whole booked time is yours: we clean the room after you leave. Please cancel or move your booking at least 24 hours before.`,
+		`Private use of the whole room. The price covers up to ${p.includedGuests} people; extra guests are $${p.extraGuest} each, up to ${p.maxGuests} in total. Electric heater, bucket shower, optional hot tub. Bring a swimsuit and towel. The whole booked time is yours: we clean the room after you leave. Please cancel or move your booking at least 24 hours before.`,
 
 	sessions: {
 		mostBooked: 'Most booked',
@@ -95,13 +95,13 @@ export const en = {
 					featured: false,
 				},
 				{
-					name: 'Sauna & Jacuzzi',
+					name: 'Sauna & Hot Tub',
 					price: first.price + p.jacuzzi,
 					unit: `${first.hours} hours`,
-					extra: `Hot jacuzzi +$${p.jacuzzi} on any length`,
+					extra: `Hot tub +$${p.jacuzzi} on any length`,
 					guests: `1–${p.includedGuests} guests included`,
-					blurb: 'Everything in the private session, plus the hot jacuzzi heated and waiting for your group.',
-					includes: ['Everything in Private Sauna', 'Hot jacuzzi, 102°F', 'Ready when you arrive', payBoth],
+					blurb: 'Everything in the private session, plus the hot tub heated and waiting for your group.',
+					includes: ['Everything in Private Sauna', 'Hot tub, 102°F', 'Ready when you arrive', payBoth],
 					featured: true,
 				},
 				{
@@ -122,7 +122,7 @@ export const en = {
 		eyebrow: 'Kind words',
 		title: 'What our guests say',
 		items: [
-			{ quote: 'The jacuzzi after a proper sauna round. We booked again before we left.', name: 'Anna K.' },
+			{ quote: 'The hot tub after a proper sauna round. We booked again before we left.', name: 'Anna K.' },
 			{ quote: 'Spotless, quiet and properly hot. Perfect for a birthday with friends.', name: 'David R.' },
 			{ quote: 'The shock bucket made me scream, and the borscht afterwards was the best I’ve had.', name: 'Maria L.' },
 		],
@@ -134,7 +134,7 @@ export const en = {
 		seoTitle: 'Home',
 		eyebrow: 'Private sauna for your group',
 		title: ['Heat, cold water', 'and time to slow down'],
-		lead: (p: P) => `A Finnish-style sauna for your group (${guestsLine(p)}), with an ice-cold shock bucket, an optional hot jacuzzi and home-cooked food to order.`,
+		lead: (p: P) => `A Finnish-style sauna for your group (${guestsLine(p)}), with an ice-cold shock bucket, an optional hot tub and home-cooked food to order.`,
 		bookSession: 'Book a session',
 		giftCard: 'Buy a gift card',
 		sessionsEyebrow: 'Sessions',
@@ -142,7 +142,7 @@ export const en = {
 		houseEyebrow: 'The sauna house',
 		houseTitle: 'Built for proper heat',
 		houseLead: (name: string) => `We built ${name} for the slow kind of sauna: strong, steady heat, cold water close by and nothing on the clock except your own booking.`,
-		houseText: 'The room seats eight on two tiers of wooden benches and is warmed by an electric heater, so it is hot and ready the moment you walk in. Step out to the shock bucket, then into the jacuzzi, and move between heat and cold the way it has been done for centuries.',
+		houseText: 'The room seats eight on two tiers of wooden benches and is warmed by an electric heater, so it is hot and ready the moment you walk in. Step out to the shock bucket, then into the hot tub, and move between heat and cold the way it has been done for centuries.',
 		ourStory: 'Our story',
 		allServices: 'All services',
 		includedEyebrow: 'What’s included',
@@ -150,7 +150,7 @@ export const en = {
 		features: {
 			heat: { title: 'Electric sauna heat', text: 'A powerful electric heater with a basket of stones. Steady, even heat from the first minute, with steam whenever you want it.' },
 			bucket: { title: 'Shock bucket', text: 'A bucket shower of ice-cold water: pull the rope and it tips over you. The moment everyone talks about afterwards.' },
-			jacuzzi: { title: 'Hot jacuzzi', text: 'Optional on any booking, heated to 102°F and ready when you arrive.' },
+			jacuzzi: { title: 'Hot tub', text: 'Optional on any booking, heated to 102°F and ready when you arrive.' },
 			food: { title: 'Home-cooked food', text: 'Khinkali, borscht, plov and festive platters, cooked to order for your group.' },
 		},
 		ritualEyebrow: 'The ritual',
@@ -175,7 +175,7 @@ export const en = {
 		storyTitle: 'Why we built a sauna',
 		story: (name: string) => [
 			'We grew up with saunas: in grandparents’ gardens, by lakes, after long winter days. When we could not find one nearby that felt the same, we decided to build it ourselves.',
-			`${name} is the result. A hot sauna, an ice-cold shock bucket, a hot jacuzzi and good home cooking. Nothing flashy. Just the things that make a sauna worth the drive.`,
+			`${name} is the result. A hot sauna, an ice-cold shock bucket, a hot tub and good home cooking. Nothing flashy. Just the things that make a sauna worth the drive.`,
 			'Every session is private or hosted, so the place always feels calm.',
 		],
 		traditionEyebrow: 'The tradition',
@@ -196,17 +196,17 @@ export const en = {
 		hireEyebrow: 'Private hire',
 		hireTitle: 'Bring your people',
 		hireText: (p: P) =>
-			`Birthdays, team days, a weekend with old friends. Book the whole sauna for up to ${p.includedGuests} guests, or up to ${p.maxGuests} with extra guests, add the jacuzzi and a festive platter, and we will have it all ready when you arrive.`,
+			`Birthdays, team days, a weekend with old friends. Book the whole sauna for up to ${p.includedGuests} guests, or up to ${p.maxGuests} with extra guests, add the hot tub and a festive platter, and we will have it all ready when you arrive.`,
 		hireButton: 'Ask about private hire',
 		gallery: { eyebrow: 'Take a look', title: 'Inside the sauna house' },
 	},
 
 	services: {
 		seoTitle: 'Services',
-		seoDescription: (p: P) => `Private sauna sessions: ${guestsLine(p)}. Optional hot jacuzzi.`,
+		seoDescription: (p: P) => `Private sauna sessions: ${guestsLine(p)}. Optional hot tub.`,
 		eyebrow: 'Services & pricing',
 		title: 'Sauna sessions',
-		lead: 'Every booking is the whole room: the sauna, the shock bucket, water and tea, and the hot jacuzzi if you add it.',
+		lead: 'Every booking is the whole room: the sauna, the shock bucket, water and tea, and the hot tub if you add it.',
 		goodToKnow: 'Good to know',
 		details: (p: P) => [
 			{
@@ -217,10 +217,10 @@ export const en = {
 				],
 			},
 			{
-				t: 'Sauna & Jacuzzi',
+				t: 'Sauna & Hot Tub',
 				p: [
-					'Everything in the private session, plus our hot jacuzzi. Warm water after the cold bucket is the best part of the evening.',
-					`Add the hot jacuzzi to any booking for $${p.jacuzzi}.`,
+					'Everything in the private session, plus our hot tub. Warm water after the cold bucket is the best part of the evening.',
+					`Add the hot tub to any booking for $${p.jacuzzi}.`,
 				],
 			},
 		],
@@ -278,7 +278,7 @@ export const en = {
 			{ q: 'Is the sauna private?', a: `Yes. Every booking is the whole room, just for your group: ${guestsLine(p)}.` },
 			{ q: 'How hot is the sauna?', a: 'Usually between 170°F and 195°F. The electric heater has a basket of stones, so you can pour water for steam and make each round as gentle or as strong as you like.' },
 			{ q: 'What is a shock bucket?', a: 'A bucket of ice-cold water above your head that you tip over yourself with a pull of the rope. It is the fastest way to cool down between sauna rounds.' },
-			{ q: 'How long can I book?', a: `${lengthPrices(p, ', ')}. The whole booked time is yours: we clean the room after you leave. The price covers up to ${p.includedGuests} guests; each extra guest is $${p.extraGuest}, up to ${p.maxGuests} in total. The hot jacuzzi is $${p.jacuzzi} more. You can pay by card when you book or pay at the sauna.` },
+			{ q: 'How long can I book?', a: `${lengthPrices(p, ', ')}. The whole booked time is yours: we clean the room after you leave. The price covers up to ${p.includedGuests} guests; each extra guest is $${p.extraGuest}, up to ${p.maxGuests} in total. The hot tub is $${p.jacuzzi} more. You can pay by card when you book or pay at the sauna.` },
 			{ q: 'Can we order food?', a: 'Yes. Our home-cooked dishes and festive platters are made to order. Call us at least a day ahead and they will be ready when you arrive.' },
 			{ q: 'Is swimwear required?', a: 'It is up to your group: every booking is private.' },
 			{ q: 'Can I come if I am pregnant or have a health condition?', a: 'Please check with your doctor before booking. Heat and cold exposure are not suitable for everyone.' },
@@ -324,7 +324,7 @@ export const en = {
 		alt: 'Prefer Square? "Book on Square" opens Square\'s own booking page in a new tab. The full price is paid by card there when you book.',
 		frameTitle: 'Book a session',
 		cardTitle: 'Reserve the room',
-		steps: ['Pick how long you want the room', 'Add extra guests or the hot jacuzzi', 'Choose a free date and time', "Leave your name and phone, and you're booked"],
+		steps: ['Pick how long you want the room', 'Add extra guests or the hot tub', 'Choose a free date and time', "Leave your name and phone, and you're booked"],
 		cardButton: 'Book a session',
 		cardNote: 'Opens our booking page, powered by Square, in a new tab. Paid in full when you book.',
 	},
@@ -355,33 +355,33 @@ export const en = {
 			{
 				h: '2. Health risks',
 				p: [
-					'I understand that high heat, steam, cold water from the shock bucket and the hot jacuzzi put strain on the body. They can cause dizziness, fainting, dehydration, heat exhaustion, burns, a sudden change in blood pressure or heart rhythm, and in rare cases serious injury or death. Wet floors and steps can be slippery.',
-					'No one should use the sauna or the jacuzzi without first asking a doctor if they are pregnant, have heart disease, high or low blood pressure, epilepsy, diabetes, a recent illness or surgery, or take medicine that affects how the body handles heat. I confirm that every guest in my group is fit to use them, or has a doctor’s OK.',
+					'I understand that high heat, steam, cold water from the shock bucket and the hot tub put strain on the body. They can cause dizziness, fainting, dehydration, heat exhaustion, burns, a sudden change in blood pressure or heart rhythm, and in rare cases serious injury or death. Wet floors and steps can be slippery.',
+					'No one should use the sauna or the hot tub without first asking a doctor if they are pregnant, have heart disease, high or low blood pressure, epilepsy, diabetes, a recent illness or surgery, or take medicine that affects how the body handles heat. I confirm that every guest in my group is fit to use them, or has a doctor’s OK.',
 				],
 			},
 			{
 				h: '3. Safe use',
 				p: [
-					'We will not use the sauna or the jacuzzi under the influence of alcohol or drugs. We will drink water, keep each round in the heat short, cool down slowly, and leave the heat at once if anyone feels unwell.',
+					'We will not use the sauna or the hot tub under the influence of alcohol or drugs. We will drink water, keep each round in the heat short, cool down slowly, and leave the heat at once if anyone feels unwell.',
 					'We will not touch the heater or put anything on it, and will follow the posted rules and any instructions from staff. We may be asked to leave without a refund if we don’t.',
 				],
 			},
 			{
 				h: '4. I accept the risks',
 				p: [
-					'I take part of my own free will and accept all risks of using the sauna, the jacuzzi, the shock bucket and the rest of the premises, known and unknown, for myself and for my group.',
+					'I take part of my own free will and accept all risks of using the sauna, the hot tub, the shock bucket and the rest of the premises, known and unknown, for myself and for my group.',
 				],
 			},
 			{
 				h: '5. Release of liability',
 				p: [
-					`To the fullest extent the law allows, I release ${name}, its owners, staff and landlord from any claim for injury, illness, death, or loss of or damage to property that comes from using the sauna, the jacuzzi or the premises, including claims based on their ordinary negligence. I will not sue them for such claims, and I will cover any claim one of my guests brings against them. This release does not cover gross negligence or deliberate wrongdoing.`,
+					`To the fullest extent the law allows, I release ${name}, its owners, staff and landlord from any claim for injury, illness, death, or loss of or damage to property that comes from using the sauna, the hot tub or the premises, including claims based on their ordinary negligence. I will not sue them for such claims, and I will cover any claim one of my guests brings against them. This release does not cover gross negligence or deliberate wrongdoing.`,
 				],
 			},
 			{
 				h: '6. Belongings and damage',
 				p: [
-					'We are not responsible for lost, stolen or damaged personal belongings. I will pay for any damage my group causes to the sauna, the jacuzzi or the premises beyond normal use.',
+					'We are not responsible for lost, stolen or damaged personal belongings. I will pay for any damage my group causes to the sauna, the hot tub or the premises beyond normal use.',
 				],
 			},
 			{
@@ -414,7 +414,7 @@ export const en = {
 		at: 'at',
 		/** Shown instead of Square's English service name in other languages; '' keeps Square's. */
 		serviceName: (_hours: string) => '',
-		hotJacuzzi: 'hot jacuzzi',
+		hotJacuzzi: 'hot tub',
 		paidHead: 'Paid in full:',
 		byCard: 'by card',
 		paidText: 'Nothing to pay at the sauna. Square\'s booking emails and page may still say "Payment due at appointment": you can ignore that, it can\'t see payments made on our website.',
@@ -429,7 +429,7 @@ export const en = {
 		/** Dropdown: "1–8 guests (included)", then "8+1 guests (+$50)"... (Mykyta, Dec 25 2026). */
 		guestsLabel: (included: number, extra: number) => (extra ? `${included}+${extra} guests` : `1–${included} guests`),
 		included: 'included',
-		hotJacuzziCheck: 'Hot jacuzzi',
+		hotJacuzziCheck: 'Hot tub',
 		prevMonth: 'Previous month',
 		nextMonth: 'Next month',
 		noTimes: 'No free times this month.',

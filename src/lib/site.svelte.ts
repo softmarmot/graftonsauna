@@ -23,7 +23,7 @@ export const site = $state({
 });
 
 // The "Private sauna" service in Square: lengths and prices, the "Extra guests" and
-// "Hot jacuzzi" add-ons, and the service description (English, from Square; other
+// "Hot tub" add-ons, and the service description (English, from Square; other
 // languages show their own text, see serviceDescription in src/lib/i18n).
 export const pricing = $state({
   lengths: [
@@ -38,7 +38,7 @@ export const pricing = $state({
   extraGuest: 50,
   jacuzzi: 50,
   description:
-    'Private use of the whole room. The price covers up to 8 people; extra guests are $50 each, up to 12 in total. Electric heater, bucket shower, optional hot jacuzzi. Bring a swimsuit and towel. The whole booked time is yours: we clean the room after you leave. Please cancel or move your booking at least 24 hours before.',
+    'Private use of the whole room. The price covers up to 8 people; extra guests are $50 each, up to 12 in total. Electric heater, bucket shower, optional hot tub. Bring a swimsuit and towel. The whole booked time is yours: we clean the room after you leave. Please cancel or move your booking at least 24 hours before.',
 });
 
 // ---------------------------------------------------------------------------
@@ -74,7 +74,7 @@ export const booking = {
   serviceUrl: '',
   bookingUrl: 'https://book.squareup.com/appointments/gisxcigv9vzwpx/location/L5GBCZMNTZNNY/services/HFV67QQECTOKYZ7TDC7U5I6B',
   // Empty on purpose: Square's "Advanced widget" hides the booking add-ons (extra
-  // guests, jacuzzi). Was: https://app.squareup.com/appointments/buyer/widget/9901f7s64kzf3t/L5GBCZMNTZNNY.js
+  // guests, hot tub). Was: https://app.squareup.com/appointments/buyer/widget/9901f7s64kzf3t/L5GBCZMNTZNNY.js
   widgetScriptSrc: '',
   // No gift cards at launch: leave empty to hide every "Buy a gift card" button.
   giftCardUrl: '',

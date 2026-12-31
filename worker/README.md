@@ -49,7 +49,7 @@ Square's own "Require full prepayment" setting only covers Square's booking page
 
 ## Settings
 
-Prices for extra guests and the jacuzzi come from the add-ons on the Square service
+Prices for extra guests and the hot tub come from the add-ons on the Square service
 when the Worker can find them. Otherwise they come from `wrangler.toml` (`[vars]`).
 That file also holds the location, the service, the time zone and the sites allowed to call the Worker.
 

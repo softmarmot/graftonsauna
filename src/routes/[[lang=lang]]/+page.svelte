@@ -5,7 +5,7 @@
 	import SessionCards from '#lib/components/SessionCards.svelte';
 	import Hours from '#lib/components/Hours.svelte';
 	import Steam from '#lib/components/Steam.svelte';
-	import { site, booking, bookHref, bookAttrs, mapUrl, heroVideo, parallax, photos, backgrounds, pricing } from '#lib';
+	import { site, booking, bookHref, bookAttrs, mapUrl, heroClips, parallax, photos, backgrounds, pricing } from '#lib';
 	import { t, href } from '#lib';
 	import MapEmbed from '#lib/components/MapEmbed.svelte';
 
@@ -17,6 +17,21 @@
 		{ ...h.features.jacuzzi, tone: 'forest', photo: { src: asset('images/hot-tub-800.webp'), srcset: `${asset('images/hot-tub-800.webp')} 800w, ${asset('images/hot-tub-1200.webp')} 1200w, ${asset('images/hot-tub-1600.webp')} 1600w` }, alt: d.photos.hotTub },
 		{ ...h.features.food, tone: 'wood', src: 'images/menu/khachapuri.jpg' }
 	] as const);
+
+	// A different clip on every open or refresh: the next one after the last visit's.
+	// Chosen in the browser, so until then the hero shows plain green.
+	let clip = $state<(typeof heroClips)[number] | null>(null);
+	$effect(() => {
+		let i = 0;
+		try {
+			const last = localStorage.getItem('heroClip');
+			if (last !== null) i = ((parseInt(last, 10) || 0) + 1) % heroClips.length;
+			localStorage.setItem('heroClip', String(i));
+		} catch {
+			i = Math.floor(Math.random() * heroClips.length);
+		}
+		clip = heroClips[i];
+	});
 
 	// The video only loads in the browser, and never for visitors who prefer reduced motion
 	// (they get the still poster instead).
@@ -35,10 +50,10 @@
 
 <section class="hero">
 	<!-- Parallax video: moves at half the scroll speed, like the ritual band. -->
-	<div class="hero__media" style:--poster="url({heroVideo.poster})" style:--poster-tall="url({heroVideo.posterTall})" use:parallax={0.5} aria-hidden="true">
-		{#if showVideo}
+	<div class="hero__media" style:--poster={clip ? `url(${clip.poster})` : null} style:--poster-tall={clip ? `url(${clip.posterTall})` : null} use:parallax={0.5} aria-hidden="true">
+		{#if showVideo && clip}
 			<video autoplay muted loop playsinline preload="auto">
-				{#each heroVideo.sources as { src, media }}<source {src} {media} type="video/mp4" />{/each}
+				{#each clip.sources as { src, media }}<source {src} {media} type="video/mp4" />{/each}
 			</video>
 		{/if}
 	</div>
@@ -55,9 +70,6 @@
 			{/if}
 		</div>
 	</div>
-	{#if heroVideo.credit}
-		<a class="hero__credit" href={heroVideo.creditUrl} target="_blank" rel="noopener">{d.video}: {heroVideo.credit}</a>
-	{/if}
 </section>
 
 <section class="section">
@@ -177,10 +189,8 @@
 	/* Ukrainian and Russian headlines are longer: let each line of the title stay whole. */
 	:global(html:not([lang='en'])) .hero h1 { max-width: 20ch; }
 	.hero__lead { font-size: 1.2rem; max-width: 520px; color: rgba(247, 243, 234, 0.85); margin-bottom: 32px; }
-	.hero__credit { position: absolute; right: 16px; bottom: 12px; z-index: 2; font-size: 0.7rem; letter-spacing: 0.06em; color: rgba(247, 243, 234, 0.7); text-decoration: none; }
-	.hero__credit:hover { text-decoration: underline; }
 	/* Phones: the video fills the whole header, like on desktop. Upright phones
-	   get a portrait clip (see heroVideo), so the scene isn't cut to a sliver. */
+	   get a portrait crop of each clip (see heroClips), so the scene isn't cut to a sliver. */
 	@media (max-width: 760px) {
 		.hero { min-height: min(86vh, 700px); }
 		.hero__inner { padding: 72px 0; }

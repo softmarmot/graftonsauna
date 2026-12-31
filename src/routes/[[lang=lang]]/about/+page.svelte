@@ -4,7 +4,8 @@
 	import Photo from '#lib/components/Photo.svelte';
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Logo from '#lib/components/Logo.svelte';
-	import { site, photos, backgrounds, pricing } from '#lib';
+	import { site, photos, backgrounds, pricing, fullPhoto } from '#lib';
+	import Lightbox from '#lib/components/Lightbox.svelte';
 	import { t, href } from '#lib';
 
 	const d = $derived(t());
@@ -13,13 +14,16 @@
 	// The lounge with its loungers: a wide shot on desktop, a tall one on phones.
 	const hero = backgrounds.lounge;
 	const gallery = $derived([
-		{ photo: photos.saunaEntrance, alt: d.photos.sauna },
-		{ photo: photos.loungers, alt: d.photos.loungers },
-		{ photo: photos.loungeTv, alt: d.photos.loungeTv },
-		{ photo: photos.changingRoom, alt: d.photos.changing },
-		{ photo: photos.shower, alt: d.photos.shower },
-		{ photo: photos.kitchen, alt: d.photos.kitchen },
+		{ photo: photos.saunaEntrance, full: 'sauna-entrance', alt: d.photos.sauna },
+		{ photo: photos.loungers, full: 'loungers', alt: d.photos.loungers },
+		{ photo: photos.loungeTv, full: 'lounge-tv', alt: d.photos.loungeTv },
+		{ photo: photos.changingRoom, full: 'changing-room', alt: d.photos.changing },
+		{ photo: photos.shower, full: 'shower', alt: d.photos.shower },
+		{ photo: photos.kitchen, full: 'kitchen', alt: d.photos.kitchen },
 	]);
+	// The viewer shows the uncropped photos (the tiles are 4:3 crops).
+	const viewerItems = $derived(gallery.map((g) => ({ ...fullPhoto(g.full), alt: g.alt })));
+	let viewer: Lightbox;
 </script>
 
 <Seo title={a.seoTitle} description={a.seoDescription(site.name)} />
@@ -89,10 +93,13 @@
 			<h2>{a.gallery.title}</h2>
 		</div>
 		<div class="gallery">
-			{#each gallery as g}
-				<Photo label={g.alt} src={g.photo.src} srcset={g.photo.srcset} sizes="(max-width: 520px) 100vw, (max-width: 960px) 50vw, 33vw" ratio="4 / 3" />
+			{#each gallery as g, i}
+				<button class="gallery__item" onclick={() => viewer.open(i)} aria-label={d.lightbox.open(g.alt)}>
+					<Photo label={g.alt} src={g.photo.src} srcset={g.photo.srcset} sizes="(max-width: 520px) 100vw, (max-width: 960px) 50vw, 33vw" ratio="4 / 3" />
+				</button>
 			{/each}
 		</div>
+		<Lightbox items={viewerItems} bind:this={viewer} />
 	</div>
 </section>
 
@@ -103,6 +110,8 @@
 	.value h3 { margin: 4px 0 8px; }
 	.value p { color: var(--muted); font-size: 0.95rem; }
 	.gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+	.gallery__item { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: var(--radius); }
+	.gallery__item:focus-visible { outline: 3px solid var(--wood); outline-offset: 3px; }
 	@media (max-width: 960px) { .values, .gallery { grid-template-columns: 1fr 1fr; } }
 	@media (max-width: 520px) { .values, .gallery { grid-template-columns: 1fr; } }
 </style>

@@ -32,18 +32,6 @@ function unsplash(id: string, alt: string, credit: string, creditUrl: string): S
 }
 
 export const photos = {
-  saunaInterior: unsplash(
-    'photo-1786799901347-e45b3e2d64ea',
-    'Wooden sauna with tiered benches and a window onto the forest',
-    'Clay Banks / Unsplash',
-    'https://unsplash.com/photos/wooden-sauna-interior-with-forest-view-xrjx6nX3Mp4',
-  ),
-  electricHeater: unsplash(
-    'photo-1741601272844-05a3677463f3',
-    'Electric sauna heater filled with stones',
-    'HUUM / Unsplash',
-    'https://unsplash.com/photos/a-sauna-heater-filled-with-stones-IsA_Ihx0sYo',
-  ),
   steam: unsplash(
     'photo-1741601272577-fc2c46f87d9f',
     'Steam rising from hot sauna stones',
@@ -67,12 +55,6 @@ export const photos = {
     'Rustic wooden sauna with a bucket and ladles',
     'Lukas Kubica / Unsplash',
     'https://unsplash.com/photos/a-wooden-sauna-with-a-black-bucket-and-two-wooden-spoons-oqDNoKPf4YM',
-  ),
-  hotTubDeck: unsplash(
-    'photo-1772040942277-b194d9d0b648',
-    'Hot tub on a wooden deck in a green garden',
-    'Hot Tubs of London / Unsplash',
-    'https://unsplash.com/photos/hot-tub-on-a-wooden-deck-surrounded-by-lush-garden-5uq6nHOYRfw',
   ),
   hotTubWater: unsplash(
     'photo-1634253539564-8887939e239f',

@@ -13,9 +13,9 @@
 	const d = $derived(t());
 	const h = $derived(d.home);
 	const features = $derived([
-		{ ...h.features.heat, tone: 'ember', photo: photos.electricHeater, alt: d.photos.electricHeater },
+		{ ...h.features.heat, tone: 'ember', photo: { src: asset('images/sauna-heater-800.webp'), srcset: `${asset('images/sauna-heater-800.webp')} 800w, ${asset('images/sauna-heater-1200.webp')} 1200w, ${asset('images/sauna-heater-1600.webp')} 1600w` }, alt: d.photos.heater },
 		{ ...h.features.bucket, tone: 'water', photo: photos.woodenBucket, alt: d.photos.woodenBucket },
-		{ ...h.features.jacuzzi, tone: 'forest', photo: photos.hotTubDeck, alt: d.photos.hotTubDeck },
+		{ ...h.features.jacuzzi, tone: 'forest', photo: { src: asset('images/hot-tub-800.webp'), srcset: `${asset('images/hot-tub-800.webp')} 800w, ${asset('images/hot-tub-1200.webp')} 1200w, ${asset('images/hot-tub-1600.webp')} 1600w` }, alt: d.photos.hotTub },
 		{ ...h.features.food, tone: 'wood', src: 'images/menu/khachapuri.jpg' }
 	] as const);
 
@@ -75,7 +75,7 @@
 
 <section class="section section--sand">
 	<div class="container grid-2">
-		<Photo label={d.photos.saunaInterior} src={photos.saunaInterior.src} srcset={photos.saunaInterior.srcset} ratio="4 / 5" />
+		<Photo label={d.photos.saunaRoom} src={asset('images/sauna-room-1600.webp')} srcset={`${asset('images/sauna-room-1200.webp')} 1200w, ${asset('images/sauna-room-1600.webp')} 1600w, ${asset('images/sauna-room-2400.webp')} 2400w`} ratio="4 / 5" />
 		<div>
 			<p class="eyebrow">{h.houseEyebrow}</p>
 			<h2>{h.houseTitle}</h2>

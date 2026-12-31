@@ -80,7 +80,7 @@ export const clientVideos = {
   door: clientVideo('contact-door', 'contact-hallway-tall'),
   /** The lounge windows and kitchen door; phones see the dining table. */
   lounge: clientVideo('faq-lounge', 'faq-lounge-tall'),
-  /** Menu ("Homemade treats"): fire in the outdoor brick oven, played forward then
-   *  backward so it loops with no jump; phones get a portrait crop. */
+  /** Menu ("Homemade treats"): fire in the outdoor brick oven, always forward; the
+   *  last second crossfades into the first so the loop has no jump. Phones get a portrait crop. */
   treats: clientVideo('menu-treats', 'menu-treats-tall'),
 };

@@ -8,7 +8,7 @@
 	import { t } from '#lib';
 	const m = $derived(t().menu);
 
-	// Header video: fire in the outdoor brick oven (a forward-backward loop), moved with the homepage parallax.
+	// Header video: fire in the outdoor brick oven (a forward loop with a crossfade seam), moved with the homepage parallax.
 	const hero = clientVideos.treats;
 </script>
 

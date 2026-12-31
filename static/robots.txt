@@ -1,2 +1,7 @@
+# Friends-and-family trial: search engines stay out until the public launch.
+# At launch: change "Disallow: /" to "Allow: /" here and remove the robots
+# "noindex" line in src/app.html.
 User-agent: *
 Disallow: /
+
+Sitemap: https://graftonsauna.com/sitemap.xml

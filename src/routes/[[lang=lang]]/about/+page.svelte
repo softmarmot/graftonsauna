@@ -4,7 +4,6 @@
 	import Photo from '#lib/components/Photo.svelte';
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Logo from '#lib/components/Logo.svelte';
-	import Testimonials from '#lib/components/Testimonials.svelte';
 	import { site, photos, backgrounds, pricing } from '#lib';
 	import { t, href } from '#lib';
 
@@ -12,7 +11,7 @@
 	const a = $derived(d.about);
 
 	// The lounge with its loungers: a wide shot on desktop, a tall one on phones.
-	const hero = { ...backgrounds.lounge, fallback: asset('images/parallax-sauna.jpg') };
+	const hero = backgrounds.lounge;
 	const gallery = $derived([
 		{ photo: photos.saunaEntrance, alt: d.photos.sauna },
 		{ photo: photos.loungers, alt: d.photos.loungers },
@@ -26,7 +25,8 @@
 <Seo title={a.seoTitle} description={a.seoDescription(site.name)} />
 
 <PageHero image={hero} steam>
-	<Logo size="lg" tone="light" />
+	<!-- The logo is the page heading: screen readers and search engines read "GRAFTON SAUNA". -->
+	<h1 style="margin:0; font-size:1rem; line-height:1"><Logo size="lg" tone="light" /></h1>
 	<p class="lead" style="margin-top:36px">{a.lead}</p>
 </PageHero>
 
@@ -95,8 +95,6 @@
 		</div>
 	</div>
 </section>
-
-<Testimonials tone="plain" />
 
 <style>
 	.values { display: grid; grid-template-columns: repeat(5, 1fr); gap: 28px; }

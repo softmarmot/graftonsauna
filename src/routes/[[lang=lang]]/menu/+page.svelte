@@ -4,12 +4,12 @@
 	import Seo from '#lib/components/Seo.svelte';
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Photo from '#lib/components/Photo.svelte';
-	import { site, heroVideos } from '#lib';
+	import { site, clientVideos } from '#lib';
 	import { t } from '#lib';
 	const m = $derived(t().menu);
 
-	// Header video (steaming pot on the stove), moved with the homepage parallax.
-	const hero = { ...heroVideos.steamingPot, fallback: asset('images/parallax-sauna.jpg') };
+	// Header video: the fire in the lounge's brick oven, moved with the homepage parallax.
+	const hero = clientVideos.oven;
 </script>
 
 <Seo title={m.seoTitle} description={m.seoDescription} />

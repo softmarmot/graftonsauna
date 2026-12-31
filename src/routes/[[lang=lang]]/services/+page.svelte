@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { asset } from '$app/paths';
 	import Seo from '#lib/components/Seo.svelte';
 	import PageHero from '#lib/components/PageHero.svelte';
 	import Photo from '#lib/components/Photo.svelte';
@@ -18,7 +17,7 @@
 	const description = $derived(lang() === 'en' ? pricing.description || d.serviceDescription(pricing) : d.serviceDescription(pricing));
 
 	// Header video of the sauna room, moved with the homepage parallax.
-	const hero = { ...clientVideos.sauna, fallback: asset('images/parallax-sauna.jpg') };
+	const hero = clientVideos.sauna;
 </script>
 
 <Seo title={s.seoTitle} description={s.seoDescription(pricing)} />

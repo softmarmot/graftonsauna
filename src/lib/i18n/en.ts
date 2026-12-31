@@ -51,7 +51,7 @@ export const en = {
 	},
 
 	photos: {
-		saunaInterior: 'Wooden sauna with tiered benches and a window onto the forest',
+		heater: 'Our HUUM electric heater, filled with sauna stones',
 		electricHeater: 'Electric sauna heater filled with stones',
 		steam: 'Steam rising from hot sauna stones',
 		woodenBucket: 'Wooden sauna bucket in a beam of light',

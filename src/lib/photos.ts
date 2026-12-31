@@ -32,12 +32,6 @@ function unsplash(id: string, alt: string, credit: string, creditUrl: string): S
 }
 
 export const photos = {
-  saunaInterior: unsplash(
-    'photo-1786799901347-e45b3e2d64ea',
-    'Wooden sauna with tiered benches and a window onto the forest',
-    'Clay Banks / Unsplash',
-    'https://unsplash.com/photos/wooden-sauna-interior-with-forest-view-xrjx6nX3Mp4',
-  ),
   electricHeater: unsplash(
     'photo-1741601272844-05a3677463f3',
     'Electric sauna heater filled with stones',

@@ -75,7 +75,7 @@
 
 <section class="section section--sand">
 	<div class="container grid-2">
-		<Photo label={d.photos.saunaInterior} src={photos.saunaInterior.src} srcset={photos.saunaInterior.srcset} ratio="4 / 5" />
+		<Photo label={d.photos.heater} src={asset('images/sauna-heater-1200.webp')} srcset={`${asset('images/sauna-heater-800.webp')} 800w, ${asset('images/sauna-heater-1200.webp')} 1200w, ${asset('images/sauna-heater-1600.webp')} 1600w`} ratio="4 / 5" />
 		<div>
 			<p class="eyebrow">{h.houseEyebrow}</p>
 			<h2>{h.houseTitle}</h2>

@@ -15,7 +15,7 @@
 	const features = $derived([
 		{ ...h.features.heat, tone: 'ember', photo: photos.electricHeater, alt: d.photos.electricHeater },
 		{ ...h.features.bucket, tone: 'water', photo: photos.woodenBucket, alt: d.photos.woodenBucket },
-		{ ...h.features.jacuzzi, tone: 'forest', photo: photos.hotTubDeck, alt: d.photos.hotTubDeck },
+		{ ...h.features.jacuzzi, tone: 'forest', photo: { src: asset('images/hot-tub-800.webp'), srcset: `${asset('images/hot-tub-800.webp')} 800w, ${asset('images/hot-tub-1200.webp')} 1200w, ${asset('images/hot-tub-1600.webp')} 1600w` }, alt: d.photos.hotTub },
 		{ ...h.features.food, tone: 'wood', src: 'images/menu/khachapuri.jpg' }
 	] as const);
 

@@ -62,12 +62,6 @@ export const photos = {
     'Lukas Kubica / Unsplash',
     'https://unsplash.com/photos/a-wooden-sauna-with-a-black-bucket-and-two-wooden-spoons-oqDNoKPf4YM',
   ),
-  hotTubDeck: unsplash(
-    'photo-1772040942277-b194d9d0b648',
-    'Hot tub on a wooden deck in a green garden',
-    'Hot Tubs of London / Unsplash',
-    'https://unsplash.com/photos/hot-tub-on-a-wooden-deck-surrounded-by-lush-garden-5uq6nHOYRfw',
-  ),
   hotTubWater: unsplash(
     'photo-1634253539564-8887939e239f',
     'Outdoor hot tub next to the water',

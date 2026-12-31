@@ -56,7 +56,7 @@ export const en = {
 		steam: 'Steam rising from hot sauna stones',
 		woodenBucket: 'Wooden sauna bucket in a beam of light',
 		rusticSauna: 'Rustic wooden sauna with a bucket and ladles',
-		hotTubDeck: 'Hot tub on a wooden deck in a green garden',
+		hotTub: 'Our hot tub at night, lit blue under string lights',
 		hotTubWater: 'Outdoor hot tub next to the water',
 		hotTubSnow: 'Steaming hot tub in a snowy field',
 		lounge: 'Our lounge: brick grill with a wooden mantel and a log-end wall',

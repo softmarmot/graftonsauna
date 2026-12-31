@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
-	import { parallax } from '#lib';
+	import { parallax, slowVideo } from '#lib';
 	import { t } from '#lib';
 	import Steam from './Steam.svelte';
 
@@ -69,7 +69,7 @@
 			aria-hidden="true"
 		>
 			{#if sources.length}
-				<video autoplay muted loop playsinline preload="auto" use:autoplay>
+				<video autoplay muted loop playsinline preload="auto" use:slowVideo use:autoplay>
 					{#each sources as src}<source {src} type="video/mp4" />{/each}
 				</video>
 			{/if}

@@ -21,8 +21,10 @@
 		credit?: string;
 		creditUrl?: string;
 		/** Optional background video (MP4 URLs, tried in order). Plays on every
-		 *  screen; reduced-motion and Data Saver visitors see the still image. */
+		 *  screen (see `smallVideo`); reduced-motion and Data Saver visitors see the still image. */
 		video?: string[];
+		/** Optional portrait clip for phones held upright (same rules as `video`). */
+		smallVideo?: string[];
 	};
 
 	let {
@@ -36,10 +38,12 @@
 
 	// Decided after load, so visitors who asked for less motion or data never
 	// download the video.
-	let playVideo = $state(false);
+	let sources = $state<string[]>([]);
 	onMount(() => {
 		const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-		playVideo = !!image?.video?.length && !saveData && matchMedia('(prefers-reduced-motion: no-preference)').matches;
+		if (saveData || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+		const upright = matchMedia('(max-width: 760px) and (orientation: portrait)').matches;
+		sources = (upright && image?.smallVideo?.length ? image.smallVideo : image?.video) ?? [];
 	});
 
 	// iOS only autoplays a video that is muted as an attribute, and a video
@@ -64,9 +68,9 @@
 			use:parallax={0.5}
 			aria-hidden="true"
 		>
-			{#if playVideo}
+			{#if sources.length}
 				<video autoplay muted loop playsinline preload="auto" use:autoplay>
-					{#each image.video ?? [] as src}<source {src} type="video/mp4" />{/each}
+					{#each sources as src}<source {src} type="video/mp4" />{/each}
 				</video>
 			{/if}
 		</div>

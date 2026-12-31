@@ -4,12 +4,12 @@
 	import PageHero from '#lib/components/PageHero.svelte';
 	import MapEmbed from '#lib/components/MapEmbed.svelte';
 	import Hours from '#lib/components/Hours.svelte';
-	import { site, mapUrl, heroVideos } from '#lib';
+	import { site, mapUrl, clientVideos } from '#lib';
 	import { t } from '#lib';
 	const c = $derived(t().contact);
 
 	// Header video, moved with the homepage parallax.
-	const hero = { ...heroVideos.lobby, fallback: asset('images/parallax-sauna.jpg') };
+	const hero = { ...clientVideos.door, fallback: asset('images/parallax-sauna.jpg') };
 </script>
 
 <Seo title={c.seoTitle} description={c.seoDescription(site.name)} />

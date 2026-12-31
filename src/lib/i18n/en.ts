@@ -53,13 +53,19 @@ export const en = {
 	photos: {
 		saunaRoom: 'Our sauna room: two tiers of wooden benches, the heater and a lit salt-brick wall',
 		heater: 'Our HUUM electric heater, filled with sauna stones',
-		steam: 'Steam rising from hot sauna stones',
-		woodenBucket: 'Wooden sauna bucket in a beam of light',
-		rusticSauna: 'Rustic wooden sauna with a bucket and ladles',
+		steam: 'Glass door into our sauna, with the stone-filled heater inside',
+		woodenBucket: 'Wooden bucket and ladle on the sauna bench, beside the glowing salt-brick wall',
+		rusticSauna: 'Our sauna room: L-shaped wooden benches and the HUUM heater',
 		hotTub: 'Our hot tub at night, lit blue under string lights',
-		hotTubWater: 'Outdoor hot tub next to the water',
-		hotTubSnow: 'Steaming hot tub in a snowy field',
+		hotTubWater: 'Our hot tub at night, lit blue under the string lights',
+		hotTubSnow: 'Our hot tub on the deck, lit blue under the string lights',
 		lounge: 'Our lounge: brick grill with a wooden mantel and a log-end wall',
+		sauna: 'The sauna door, seen from the lounge',
+		changing: 'Changing room with hooks and benches',
+		shower: 'Shower room with white marble-look tiles',
+		loungers: 'Wooden loungers for cooling down between rounds',
+		kitchen: 'Kitchen where your food is cooked',
+		loungeTv: 'Lounge with the brick grill, log-end wall and TV',
 	},
 
 	guestsLine,
@@ -192,6 +198,7 @@ export const en = {
 		hireText: (p: P) =>
 			`Birthdays, team days, a weekend with old friends. Book the whole sauna for up to ${p.includedGuests} guests, or up to ${p.maxGuests} with extra guests, add the jacuzzi and a festive platter, and we will have it all ready when you arrive.`,
 		hireButton: 'Ask about private hire',
+		gallery: { eyebrow: 'Take a look', title: 'Inside the sauna house' },
 	},
 
 	services: {

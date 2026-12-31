@@ -49,6 +49,7 @@ export const en = {
 		developedBy: 'Developed by',
 	},
 
+	lightbox: { close: 'Close', prev: 'Previous photo', next: 'Next photo', open: (alt: string) => `Open photo: ${alt}`, zoomIn: 'Click to zoom in', zoomOut: 'Click to fit the screen' },
 	photos: {
 		saunaRoom: 'Our sauna room: two tiers of wooden benches, the heater and a lit salt-brick wall',
 		heater: 'Our HUUM electric heater, filled with sauna stones',

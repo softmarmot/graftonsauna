@@ -16,6 +16,12 @@ function local(name: string, widths: number[]): LocalPhoto {
   return { src: url(widths[0]), srcset: widths.map((w) => `${url(w)} ${w}w`).join(', ') };
 }
 
+/** Uncropped versions (long edge 1200/2000 px) for the full-screen viewer. */
+export function fullPhoto(name: string): LocalPhoto {
+  const url = (l: number) => file(`images/${name}-full-${l}.webp`);
+  return { src: url(1200), srcset: `${url(1200)} 1200w, ${url(2000)} 2000w` };
+}
+
 const card = [800, 1200, 1600];
 const tile = [600, 900, 1200];
 

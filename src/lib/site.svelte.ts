@@ -5,6 +5,8 @@
 // loadSquare() (src/lib/square.ts) fetches the live values through the booking server and
 // updates these objects; everything that reads them re-renders.
 
+import { asset } from '$app/paths';
+
 export const site = $state({
   name: 'Grafton Sauna',
   wordmark: 'GRAFTON',
@@ -84,18 +86,18 @@ export const booking = {
 export const mapEmbedUrl = () => `https://maps.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&z=${site.mapZoom}&output=embed`;
 export const mapUrl = () => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(site.mapQuery)}`;
 
-// Hero background video (free Pexels clip). To swap it, change the URLs below
-// or point them at your own file in static/videos/ (e.g. asset('videos/hero.mp4')).
-// Sources are tried in order: light files first, the large original last.
+// Hero background video: the client's own footage (heater, lounge, brick oven) joined
+// into one 20-second muted loop, converted from iPhone HDR to web SDR H.264.
+// Phones get the 480p file (1.3 MB), larger screens the 720p one (2.8 MB).
+// Files live in static/videos/; the poster is the first frame.
 export const heroVideo = {
   sources: [
-    'https://videos.pexels.com/video-files/5976354/5976354-sd_1024_540_24fps.mp4',
-    'https://videos.pexels.com/video-files/5976354/5976354-hd_1366_720_24fps.mp4',
-    'https://videos.pexels.com/video-files/5976354/5976354-uhd_2732_1440_24fps.mp4',
-  ],
-  poster: 'https://images.pexels.com/videos/5976354/baltic-sea-bath-bathe-bathing-5976354.jpeg?auto=compress&w=1920&dpr=1',
-  credit: 'Yaroslav Shuraev / Pexels',
-  creditUrl: 'https://www.pexels.com/video/a-sauna-with-a-sea-view-5976354/',
+    { src: asset('videos/hero-480.mp4'), media: '(max-width: 760px)' },
+    { src: asset('videos/hero-720.mp4') },
+  ] as { src: string; media?: string }[],
+  poster: asset('videos/hero-poster.webp'),
+  credit: '',
+  creditUrl: '',
 };
 
 /**

@@ -86,22 +86,22 @@ export const booking = {
 export const mapEmbedUrl = () => `https://maps.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&z=${site.mapZoom}&output=embed`;
 export const mapUrl = () => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(site.mapQuery)}`;
 
-// Hero background video: the client's own footage (heater, lounge, brick oven) joined
-// into one 20-second muted loop, converted from iPhone HDR to web SDR H.264.
-// Upright phones get a 12-second portrait clip of the brick oven (1.5 MB), phones on
-// their side the 480p file (1.3 MB), larger screens the 720p one (2.8 MB).
-// Files live in static/videos/; the poster is the first frame.
-export const heroVideo = {
+// Homepage hero videos: the client's own three clips (heater, lounge, brick oven),
+// converted from iPhone HDR to web SDR H.264, muted. Each visit (open or refresh) plays
+// the next clip in this order; the page remembers the last one in localStorage.
+// Per clip: upright phones get a portrait crop (540x960, ~0.6 MB), phones on their side
+// the 480p file (~0.5 MB), larger screens the 720p one (~1 MB). Posters are first frames.
+// Files live in static/videos/.
+const heroClip = (name: 'heater' | 'lounge' | 'oven') => ({
   sources: [
-    { src: asset('videos/hero-tall.mp4'), media: '(max-width: 760px) and (orientation: portrait)' },
-    { src: asset('videos/hero-480.mp4'), media: '(max-width: 760px)' },
-    { src: asset('videos/hero-720.mp4') },
+    { src: asset(`videos/hero-${name}-tall.mp4`), media: '(max-width: 760px) and (orientation: portrait)' },
+    { src: asset(`videos/hero-${name}-480.mp4`), media: '(max-width: 760px)' },
+    { src: asset(`videos/hero-${name}-720.mp4`) },
   ] as { src: string; media?: string }[],
-  poster: asset('videos/hero-poster.webp'),
-  posterTall: asset('videos/hero-tall-poster.webp'),
-  credit: '',
-  creditUrl: '',
-};
+  poster: asset(`videos/hero-${name}.webp`),
+  posterTall: asset(`videos/hero-${name}-tall.webp`),
+});
+export const heroClips = [heroClip('heater'), heroClip('lounge'), heroClip('oven')];
 
 /**
  * Where "Book" buttons go. With the Square widget embedded, they scroll to the on-page

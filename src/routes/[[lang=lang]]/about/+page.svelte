@@ -41,7 +41,7 @@
 			<h2>{a.storyTitle}</h2>
 			{#each a.story(site.name) as para}<p>{para}</p>{/each}
 		</div>
-		<Photo label={d.photos.lounge} src={asset('images/lounge.webp')} ratio="4 / 5" />
+		<Photo label={d.photos.lounge} src={photos.loungeFireplace.src} srcset={photos.loungeFireplace.srcset} ratio="4 / 5" />
 	</div>
 </section>
 
